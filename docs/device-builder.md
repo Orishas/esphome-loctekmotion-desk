@@ -2,7 +2,7 @@
 
 Starting with v0.3.0, keep one YAML file for the device in Home Assistant. ESPHome downloads the desk package, translations and external components from the same Git revision at build time. The ESP32 itself does not connect to GitHub. Updates are manual and do not require copying directories between releases.
 
-Use the [Device Builder template](../examples/device-builder.yaml) with ESPHome 2026.11.3 or later. The version in the template must exist on GitHub. Before v0.3.0 is published, use the full commit SHA from the reviewed pull request for preview builds. The layout in v0.2.0 and earlier is incompatible.
+[Download the latest released template](https://github.com/Orishas/esphome-loctekmotion-desk/releases/latest/download/device-builder.yaml) for ESPHome 2026.11.3 or later. If you already use the public preview of v0.3.0, replace the commit SHA with `desk_version: v0.3.0`. Keep your existing device settings. Versions before v0.3.0 require the migration steps below.
 
 Device Builder needs outbound HTTPS access to GitHub during a build. No GitHub account or GitHub secrets are required. If you tried the private preview, replace both the `packages` and `external_components` blocks with the public template. Revoke any GitHub access you created solely for that preview. Keep the existing device credentials local.
 

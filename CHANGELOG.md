@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## [0.3.0](https://github.com/Orishas/esphome-loctekmotion-desk/releases/tag/v0.3.0) (2026-12-12)
 
 - Add a [single-file setup for ESPHome Device Builder](docs/device-builder.md). One version pin selects both remote packages and C++ components.
 - Share the desk logic between direct and keypad connections. Keep network, API and OTA settings local.
