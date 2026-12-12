@@ -1,0 +1,178 @@
+substitutions:
+  desk_language: de  # de, en, es, fr, nl
+  desk_labels: !include languages/${desk_language}.yaml
+  device_name: ${desk_labels.device}
+  unit_of_measurement: "cm" # or "in"
+  min_height: "73.5"
+  max_height: "123"
+  tx_pin: GPIO17 # TXD 2
+  rx_pin: GPIO16 # RXD 2
+  screen_pin: GPIO23
+  # Rename to match your control panel (e.g. "Preset 3" / "Preset 4")
+  preset_1_name: ${desk_labels.preset_1}
+  preset_1_icon: mdi:numeric-1-box
+  preset_2_name: ${desk_labels.preset_2}
+  preset_2_icon: mdi:numeric-2-box
+  preset_3_name: ${desk_labels.stand}
+  preset_3_icon: mdi:human-handsup
+  preset_4_name: ${desk_labels.sit}
+  preset_4_icon: mdi:chair-rolling
+
+esphome:
+  project:
+    name: orishas.loctekmotion-desk
+    version: "0.3.0"
+  friendly_name: ${device_name}
+  comment: ${desk_labels.description}
+
+  on_boot:
+    priority: -100
+    then:
+      - delay: 10s
+      - button.press: button_wake_screen
+
+uart:
+  - id: desk_uart
+    baud_rate: 9600
+    tx_pin: ${tx_pin}
+    rx_pin: ${rx_pin}
+    # debug:
+
+sensor:
+  - platform: wifi_signal
+    name: ${desk_labels.wifi}
+    update_interval: 60s
+
+  - platform: uptime
+    name: ${desk_labels.uptime}
+
+number:
+  - platform: loctekmotion_desk
+    id: set_desk_height
+    name: ${desk_labels.target}
+    icon: mdi:desk
+    mode: slider
+    uart_id: desk_uart
+    unit_of_measurement: ${unit_of_measurement}
+    min_value: ${min_height}
+    max_value: ${max_height}
+    height:
+      id: desk_height
+      name: ${desk_labels.height}
+      unit_of_measurement: ${unit_of_measurement}
+    motion:
+      name: ${desk_labels.motion}
+      filters:
+        - map:
+            - "unknown -> ${desk_labels.unknown}"
+            - "waiting -> ${desk_labels.waiting}"
+            - "starting -> ${desk_labels.starting}"
+            - "up -> ${desk_labels.up}"
+            - "down -> ${desk_labels.down}"
+            - "idle -> ${desk_labels.idle}"
+      icon: mdi:arrow-up-down
+
+switch:
+  - platform: gpio
+    name: "Virtual screen" # PIN20
+    id: virtual_screen
+    pin:
+      number: ${screen_pin}
+      mode: OUTPUT
+    restore_mode: ALWAYS_ON
+    entity_category: "config"
+    internal: true
+
+  - platform: uart
+    name: ${desk_labels.alarm_off}
+    id: switch_alarm
+    icon: mdi:alarm
+    data: [0x9b, 0x06, 0x02, 0x40, 0x00, 0xAC, 0x90, 0x9d]
+    uart_id: desk_uart
+    send_every: 108ms
+    on_turn_on:
+      - lambda: id(set_desk_height).stop();
+      - delay: 3000ms
+      - switch.turn_off: switch_alarm
+    entity_category: "config"
+
+  - platform: uart
+    name: ${desk_labels.child_lock}
+    id: switch_child_lock
+    icon: mdi:account-lock
+    data: [0x9b, 0x06, 0x02, 0x20, 0x00, 0xac, 0xb8, 0x9d]
+    uart_id: desk_uart
+    send_every: 108ms
+    on_turn_on:
+      - lambda: id(set_desk_height).stop();
+      - delay: 5000ms
+      - switch.turn_off: switch_child_lock
+    entity_category: "config"
+
+button:
+  - platform: template
+    name: ${desk_labels.stop}
+    icon: mdi:stop-circle
+    on_press:
+      - lambda: id(set_desk_height).stop();
+      - switch.turn_off: switch_child_lock
+      - switch.turn_off: switch_alarm
+
+  - platform: template
+    name: ${preset_1_name}
+    id: button_preset1
+    icon: ${preset_1_icon}
+    on_press:
+      - lambda: id(set_desk_height).preset(3);
+
+  - platform: template
+    name: ${preset_2_name}
+    id: button_preset2
+    icon: ${preset_2_icon}
+    on_press:
+      - lambda: id(set_desk_height).preset(4);
+
+  - platform: template
+    name: ${preset_4_name}
+    id: button_sit
+    icon: ${preset_4_icon}
+    on_press:
+      - lambda: id(set_desk_height).preset(9);
+
+  - platform: template
+    name: ${preset_3_name}
+    id: button_stand
+    icon: ${preset_3_icon}
+    on_press:
+      - lambda: id(set_desk_height).preset(5);
+
+  - platform: template
+    name: ${desk_labels.save}
+    id: button_m
+    icon: mdi:alpha-m-box
+    entity_category: "config"
+    on_press:
+      - uart.write:
+          id: desk_uart
+          data: [0x9b, 0x06, 0x02, 0x20, 0x00, 0xac, 0xb8, 0x9d]
+
+  - platform: template
+    name: ${desk_labels.wake}
+    id: button_wake_screen
+    icon: mdi:gesture-tap-button
+    entity_category: "config"
+    on_press:
+      - lambda: id(set_desk_height).wake();
+
+  - platform: template
+    name: ${desk_labels.alarm}
+    id: button_alarm
+    icon: mdi:alarm
+    on_press:
+      - uart.write:
+          id: desk_uart
+          data: [0x9b, 0x06, 0x02, 0x40, 0x00, 0xAC, 0x90, 0x9d]
+
+  - platform: restart
+    name: ${desk_labels.restart}
+    entity_category: "config"

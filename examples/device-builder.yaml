@@ -1,0 +1,52 @@
+# Keep this file local. Match the existing node, board, pins and travel limits.
+substitutions:
+  desk_version: v0.3.0
+  desk_variant: direct  # direct or passthrough
+  desk_language: de  # de, en, es, fr, nl
+  min_height: "73.5"
+  max_height: "123"
+  unit_of_measurement: cm
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+  screen_pin: GPIO23
+  rx_pin_keypad: GPIO3  # Only used in pass-through mode
+
+packages:
+  desk:
+    url: &desk_repo https://github.com/Orishas/esphome-loctekmotion-desk.git
+    ref: ${desk_version}
+    file: packages/${desk_variant}.yaml
+    username: !secret desk_github_user
+    password: !secret desk_github_read
+
+external_components:
+  - source:
+      type: git
+      url: *desk_repo
+      ref: ${desk_version}
+      username: !secret desk_github_user
+      password: !secret desk_github_read
+    components: [loctekmotion_desk, loctekmotion_protocol]
+
+# For an existing device, retain your own settings below this line.
+esphome:
+  name: office-desk-flexispot
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+logger: {}
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+api:
+  encryption:
+    key: !secret encryption_key
+
+ota:
+  - platform: esphome
+    encryption:  # New installs only. Keep the current OTA block on upgrades.
