@@ -1,0 +1,11 @@
+secrets.*
+.env
+.env.*
+.esphome/
+.venv/
+__pycache__/
+*.pyc
+*.bin
+*.elf
+*.log
+.DS_Store

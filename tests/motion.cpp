@@ -1,0 +1,105 @@
+#include "loctekmotion_desk/motion.h"
+#include <cassert>
+#include <string_view>
+
+using esphome::loctekmotion_desk::Motion;
+using namespace std::string_view_literals;
+
+int main() {
+  Motion desk;
+  desk.limits(70, 125);
+  assert(desk.status(0) == "Unbekannt"sv);
+  assert(desk.observe(80, 0) == 0);
+  assert(desk.status(0) == "Stillstand"sv);
+  for (float invalid : {69.f, 126.f, NAN}) {
+    assert(desk.request(invalid, 0) == 8);
+    assert(!desk.active());
+  }
+
+  // Never start from a cached height, even after a previous successful read.
+  assert(desk.request(90, 100) == 8);
+  assert(desk.tick(1599) == 0);
+  assert(desk.tick(1600) == 8);
+  assert(desk.observe(81, 1700) == 0 && !desk.active());
+  desk.request(81, 1800);
+  assert(desk.observe(81, 1810) == 8);
+  assert(desk.tick(1811) == 0);
+
+  desk.request(90, 2000);
+  desk.observe(81, 2050);
+  assert(desk.tick(2050) == 1);
+  assert(desk.tick(2157) == 0);
+  assert(desk.tick(2158) == 1);
+  desk.observe(82, 2200);
+  assert(desk.status(2200) == "Hochfahren"sv);
+  assert(desk.observe(90.1f, 2300) == 8);
+  assert(desk.tick(2400) == 0);
+  assert(desk.status(3200) == "Stillstand"sv);
+
+  desk.request(75, 3300);
+  desk.observe(90, 3350);
+  assert(desk.tick(3350) == 2);
+  desk.observe(89, 3500);
+  assert(desk.status(3500) == "Herunterfahren"sv);
+  assert(desk.observe(75, 3600) == 8);
+
+  // New target interrupts the previous drive and waits for fresh feedback.
+  desk.request(95, 4000);
+  desk.observe(75, 4100);
+  assert(desk.tick(4100) == 1);
+  assert(desk.request(72, 4200) == 8);
+  assert(desk.tick(4300) == 0);
+  desk.observe(76, 4350);
+  assert(desk.tick(4350) == 2);
+  assert(desk.observe(77, 4400) == 8); // Wrong direction
+  desk.request(90, 4500);
+  assert(desk.observe(126, 4600) == 8);
+  assert(!desk.active());
+
+  desk.request(100, 5000);
+  desk.observe(80, 5100);
+  assert(desk.tick(6100) == 8); // No feedback
+  desk.request(100, 6200);
+  desk.observe(80, 6300);
+  for (unsigned t = 6800; t <= 7800; t += 500) {
+    desk.observe(80, t);
+    assert(desk.tick(t) == 1);
+  }
+  assert(desk.tick(8300) == 8); // Feedback but no progress
+
+  // Time limit with continuous progress, across a millis() wrap.
+  constexpr uint32_t start = UINT32_MAX - 10000;
+  desk.request(125, start);
+  for (uint32_t t = 0; t < 30000; t += 500) {
+    desk.observe(75.f + t / 1000.f, start + t);
+    assert(desk.tick(start + t) == 1);
+  }
+  assert(desk.tick(start + 30000) == 8);
+
+  assert(desk.key(1, 0) == 8);
+  desk.observe(90, 50);
+  assert(desk.tick(50) == 1);
+  assert(desk.key(1, 400) == 0);
+  assert(desk.tick(800) == 1);
+  assert(desk.tick(900) == 8); // Lost release
+  assert(desk.key(1, 950) == 0 && !desk.active());
+  desk.key(8, 960);
+  desk.key(2, 1000);
+  desk.observe(90, 1010);
+  assert(desk.tick(1010) == 2);
+  assert(desk.key(8, 1050) == 8);
+  assert(desk.tick(1200) == 0);
+
+  desk.key(9, 1300);
+  desk.key(8, 1310);
+  assert(desk.tick(1499) == 0);
+  assert(desk.tick(1500) == 9);
+  assert(desk.tick(1800) == 0);
+  desk.preset(5, 2000);
+  assert(desk.stop() == 8);
+  assert(desk.tick(2200) == 0);
+  desk.request(90, 2300);
+  desk.stop();
+  desk.observe(80, 2350);
+  assert(desk.tick(2350) == 0);
+}
