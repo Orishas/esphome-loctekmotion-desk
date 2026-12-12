@@ -6,7 +6,7 @@ Set the height of a compatible LoctekMotion or FlexiSpot desk directly in Home A
 
 ## Home Assistant updates
 
-Use the [single-file Device Builder template](examples/device-builder.yaml) and [migration guide](docs/device-builder.md) for v0.3.0 or later. Keep your network settings local and select the desk connection with `desk_variant`. To upgrade, change `desk_version` to a published tag, validate and install. The private repository requires read access on the build host.
+Use the [single-file Device Builder template](examples/device-builder.yaml) and [migration guide](docs/device-builder.md) for v0.3.0 or later. Keep your network settings local and select the desk connection with `desk_variant`. To upgrade, change `desk_version` to a published tag, validate and install. Device Builder downloads the public package and components without a GitHub account.
 
 ## Choose a configuration
 

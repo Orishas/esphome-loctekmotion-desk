@@ -12,20 +12,10 @@ substitutions:
   rx_pin_keypad: GPIO3  # Only used in pass-through mode
 
 packages:
-  desk:
-    url: &desk_repo https://github.com/Orishas/esphome-loctekmotion-desk.git
-    ref: ${desk_version}
-    file: packages/${desk_variant}.yaml
-    username: !secret desk_github_user
-    password: !secret desk_github_read
+  desk: github://Orishas/esphome-loctekmotion-desk/packages/${desk_variant}.yaml@${desk_version}
 
 external_components:
-  - source:
-      type: git
-      url: *desk_repo
-      ref: ${desk_version}
-      username: !secret desk_github_user
-      password: !secret desk_github_read
+  - source: github://Orishas/esphome-loctekmotion-desk@${desk_version}
     components: [loctekmotion_desk, loctekmotion_protocol]
 
 # For an existing device, retain your own settings below this line.

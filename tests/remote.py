@@ -1,9 +1,8 @@
-"""Exercise the Device Builder example against a private, local Git fixture."""
+"""Exercise the Device Builder example against a local Git fixture."""
 
 import json
 import os
 import re
-import secrets
 import shutil
 import subprocess
 import sys
@@ -61,24 +60,14 @@ def check_remote(root: Path, source: Path, board: str, settings: dict) -> None:
 
         device = Path(tmp) / "device.yaml"
         shutil.copyfile(root / "examples" / "device-builder.yaml", device)
-        user = secrets.token_hex(8)
-        access = secrets.token_hex(16)
-        (device.parent / "secrets.yaml").write_text(
-            json.dumps(
-                {
-                    **settings,
-                    "desk_github_user": user,
-                    "desk_github_read": access,
-                }
-            )
-        )
+        (device.parent / "secrets.yaml").write_text(json.dumps(settings))
         # Only allow the local file transport. Refuse any unexpected URL.
         env = {
             **os.environ,
             "GIT_ALLOW_PROTOCOL": "file",
             "GIT_CONFIG_COUNT": "1",
             "GIT_CONFIG_KEY_0": f"url.{repo.as_uri()}.insteadOf",
-            "GIT_CONFIG_VALUE_0": f"https://{user}:{access}@github.com/Orishas/esphome-loctekmotion-desk.git",
+            "GIT_CONFIG_VALUE_0": "https://github.com/Orishas/esphome-loctekmotion-desk.git",
         }
         print(f"Checking pinned {variant} package and components", flush=True)
         for language in ("de", "en"):

@@ -4,11 +4,9 @@ Starting with v0.3.0, keep one YAML file for the device in Home Assistant. ESPHo
 
 Use the [Device Builder template](../examples/device-builder.yaml) with ESPHome 2026.11.3 or later. The version in the template must exist on GitHub. Before v0.3.0 is published, use the full commit SHA from the reviewed pull request for preview builds. The layout in v0.2.0 and earlier is incompatible.
 
-## One-time access for a private repository
+Device Builder needs outbound HTTPS access to GitHub during a build. No GitHub account or GitHub secrets are required. If you tried the private preview, replace both the `packages` and `external_components` blocks with the public template. Revoke any GitHub access you created solely for that preview. Keep the existing device credentials local.
 
-1. In GitHub, create a [fine-grained personal access token](https://github.com/settings/personal-access-tokens/new) limited to **Orishas/esphome-loctekmotion-desk**. Under **Repository permissions**, grant only **Contents → Read-only** in addition to the required metadata access. Set an expiration date.
-2. In ESPHome Device Builder, open **Secrets**. Add the GitHub login as `desk_github_user` and the read-only access value as `desk_github_read`. Only enter values in your own local secret store. The template references these settings for both downloads.
-3. Restrict access to the build host, its backups and its `.esphome` cache. [ESPHome's Git authentication documentation](https://esphome.io/components/external_components/#authentication) warns that credentials can be stored in clear text in that cache. Avoid sharing build logs or cached repositories. If this is unsuitable, use the [local source installation](installation.md) instead.
+For offline use, see the [local source installation](installation.md).
 
 ## Migrate an existing node
 
@@ -36,7 +34,7 @@ Edit the existing entries, leaving your other settings intact. Save, validate an
 
 | Symptom | Check |
 | --- | --- |
-| Repository unavailable or authentication failed | Check access to the private repository, the two local secret names, expiration and outbound HTTPS access from Device Builder. |
+| Repository unavailable or authentication requested | Check outbound HTTPS access to GitHub and confirm both sources match the public template. |
 | Cannot find the revision or YAML | Confirm the release exists and contains `packages/direct.yaml` and `packages/passthrough.yaml`. Check the spelling of `desk_variant`. |
 | Duplicate component, UART or automation | Remove remaining desk definitions from the old local file. |
 | OTA upload fails | Restore the previous connection and OTA settings. Check the original node name and address. |
