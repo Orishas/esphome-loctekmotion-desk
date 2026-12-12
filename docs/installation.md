@@ -18,7 +18,9 @@ Both serial links use 9600 baud, 8 data bits, no parity and one stop bit. The pa
 
 ## Prepare ESPHome
 
-Keep the directory structure intact, including the `languages/` directory next to the selected YAML file. Each YAML file resolves `../components` relative to its own directory. In ESPHome Device Builder, ensure that path resolves within the mounted configuration directory. If you place the YAML at the configuration root with a sibling `components` folder, change `desk_components` to `./components`.
+For updates directly from GitHub, follow the [Device Builder guide](device-builder.md). The remaining steps describe the local source option.
+
+Keep the directory structure intact, including `direct.yaml`, `passthrough.yaml` and the `languages/` directory next to the selected YAML file. Each local example resolves `../components` relative to its own directory. In ESPHome Device Builder, ensure that path resolves within the mounted configuration directory. If you place the YAML at the configuration root with a sibling `components` folder, change `desk_components` to `./components`.
 
 Use your local ESPHome secret store for the four `!secret` references in the YAML. For the CLI layout, use an untracked `packages/secrets.yaml`. Keep all values out of Git and build logs. Configure your network, fallback access point and encrypted native API locally. Review OTA access before deployment. The examples enable ESPHome OTA without a separate OTA password.
 

@@ -4,6 +4,10 @@ Set the height of a compatible LoctekMotion or FlexiSpot desk directly in Home A
 
 > **Hardware validation pending.** Both ESP32 configurations compile with ESPHome 2026.11.3 and ESP-IDF 5.5.6. The controller has been tested with simulated frames and movement. Operation on a physical desk has not been verified. Keep the original controls accessible and supervise initial tests.
 
+## Home Assistant updates
+
+Use the [single-file Device Builder template](examples/device-builder.yaml) and [migration guide](docs/device-builder.md) for v0.3.0 or later. Keep your network settings local and select the desk connection with `desk_variant`. To upgrade, change `desk_version` to a published tag, validate and install. Device Builder downloads the public package and components without a GitHub account.
+
 ## Choose a configuration
 
 | Connection | Configuration | When to use it |
@@ -21,9 +25,9 @@ Choose German (`de`, default), English (`en`), Spanish (`es`), French (`fr`) or 
   desk_language: en
 ```
 
-This selects the device name, entity labels, presets and motion messages for the whole device. Keep the [language files](packages/languages/) beside the YAML files in their `languages/` subdirectory. See [language settings and migration](docs/home-assistant.md#language-settings) before switching an existing device.
+This selects the device name, entity labels, presets and motion messages for the whole device. For local installations, keep the [language files](packages/languages/) beside the YAML files in their `languages/` subdirectory. See [language settings and migration](docs/home-assistant.md#language-settings) before switching an existing device.
 
-## Quick start
+## Local installation without GitHub access on the build host
 
 1. Download the [main branch](https://github.com/Orishas/esphome-loctekmotion-desk/archive/refs/heads/main.zip) or clone the repository. Keep `packages/` and `components/` side by side.
 2. Follow the [installation and commissioning guide](docs/installation.md) to choose GPIOs, configure local settings and match the travel range to your desk.

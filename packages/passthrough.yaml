@@ -1,0 +1,17 @@
+packages:
+  desk_base: !include direct.yaml
+
+substitutions:
+  rx_pin_keypad: GPIO3
+
+logger:
+  baud_rate: 0  # Reserve GPIO3 for the keypad.
+
+uart:
+  - id: keypad_uart
+    baud_rate: 9600
+    rx_pin: ${rx_pin_keypad}
+
+number:
+  - id: !extend set_desk_height
+    keypad_uart_id: keypad_uart

@@ -10,6 +10,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from remote import check_remote
+
 
 def build(board: str) -> None:
     """Stage only source files and keep generated settings out of artifacts."""
@@ -24,6 +26,8 @@ def build(board: str) -> None:
         config = stage / "packages" / f"office-desk-{board}.yaml"
         config.parent.mkdir()
         shutil.copyfile(root / "packages" / config.name, config)
+        for source in ("direct.yaml", "passthrough.yaml"):
+            shutil.copyfile(root / "packages" / source, config.parent / source)
         languages = config.parent / "languages"
         shutil.copytree(root / "packages" / "languages", languages)
         settings = {
@@ -41,6 +45,7 @@ def build(board: str) -> None:
                 stdout=subprocess.DEVNULL,
                 check=True,
             )
+        check_remote(root, stage, board, settings)
         subprocess.run([*cli, "compile", str(config)], check=True)
 
 

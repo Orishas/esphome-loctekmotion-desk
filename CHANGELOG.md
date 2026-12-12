@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+- Add a [single-file setup for ESPHome Device Builder](docs/device-builder.md). One version pin selects both remote packages and C++ components.
+- Share the desk logic between direct and keypad connections. Keep network, API and OTA settings local.
+- Retain the local installation examples. When upgrading an offline installation, update the complete `packages/` and `components/` directories while preserving personal settings.
+- Verify remote package resolution against a pinned Git fixture in CI.
+
 ## [0.2.0](https://github.com/Orishas/esphome-loctekmotion-desk/releases/tag/v0.2.0) (2026-12-12)
 
 - Select German, English, Spanish, French or Dutch with `desk_language` in either ESP32 configuration. The selection applies to device and entity names, preset buttons and motion messages.
