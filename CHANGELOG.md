@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## [0.2.0](https://github.com/Orishas/esphome-loctekmotion-desk/releases/tag/v0.2.0) (2026-12-12)
 
 - Select German, English, Spanish, French or Dutch with `desk_language` in either ESP32 configuration. The selection applies to device and entity names, preset buttons and motion messages.
 - Report the project name `orishas.loctekmotion-desk` and version `0.2.0` through ESPHome.

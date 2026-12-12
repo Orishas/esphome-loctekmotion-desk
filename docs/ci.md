@@ -17,6 +17,15 @@ Each build runs on an isolated runner. The [build helper](../tests/build.py) sta
 
 To check a release candidate without publishing, run **Verify release and package sources** manually on the selected branch. The workflow does not create a release or change release assets. Download the source artifact from the completed run, extract it, then run `sha256sum -c desk-esphome.zip.sha256` in the extracted directory. Build the device-specific firmware with your own local configuration as described in the [installation guide](installation.md).
 
+## Publishing a version
+
+Merging a version pull request updates the source on the default branch. A maintainer must separately publish a GitHub Release for the reviewed commit. The release workflow starts after publication.
+
+1. Check that the release commit passed the native tests, lint and both firmware builds. Confirm that the version in both ESPHome packages matches the intended tag.
+2. Run **Verify release and package sources** for the release candidate. Confirm that the run used the intended commit. Download the artifact and verify the checksum.
+3. Create a GitHub Release targeting that exact commit with a tag such as `v0.2.0`. Add English release notes and attach the verified source ZIP and checksum before publishing.
+4. Verify the release page, tag, downloads and release workflow. Record the publication date and release link in the changelog through a pull request.
+
 ## Local checks
 
 With Python 3.13 in a virtual environment, run the commands below from the repository root. See [controller tests](controller.md#tests) for the C++ test commands.
