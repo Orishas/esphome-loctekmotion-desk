@@ -1,0 +1,32 @@
+# Continuous integration
+
+The workflows use read-only repository permissions and do not require any repository secrets. Open **Actions** on GitHub to inspect runs or start one manually. The workflow picker uses the names below.
+
+| Name | Trigger | Checks and output |
+| --- | --- | --- |
+| Desk controller tests | Pull request, push to main, manual | Compiles and runs the protocol and motion suites with AddressSanitizer and UndefinedBehaviorSanitizer. |
+| Code quality | Pull request, push to main, manual | Checks Python with Ruff, C++ with clang-format and YAML with yamllint. |
+| ESP32 firmware builds | Pull request, push to main, manual, reusable | Validates and compiles the direct and keypad pass-through configurations independently. |
+| Verify release and package sources | Published release or manual | Reuses the two firmware builds and archives the source kit with its SHA-256 checksum for 14 days. |
+
+[Dependabot](../.github/dependabot.yml) checks Python and GitHub Actions dependencies weekly. It proposes changes in pull requests. Review the build results and compatibility before merging.
+
+## Firmware and release behavior
+
+Each build runs on an isolated runner. The [build helper](../tests/build.py) stages only the selected YAML and the component directory in a temporary workspace. It generates disposable settings, validates the configuration, compiles the firmware and discards the workspace. It does not read local network settings or upload compiled binaries.
+
+To check a release candidate without publishing, run **Verify release and package sources** manually on the selected branch. The workflow does not create a release or change release assets. Download the source artifact from the completed run, extract it, then run `sha256sum -c desk-esphome.zip.sha256` in the extracted directory. Build the device-specific firmware with your own local configuration as described in the [installation guide](installation.md).
+
+## Local checks
+
+With Python 3.13 in a virtual environment, run the commands below from the repository root. See [controller tests](controller.md#tests) for the C++ test commands.
+
+```sh
+python -m pip install -r requirements.txt -r requirements-lint.txt
+ruff check --select E4,E7,E9,F,I,UP,B,SIM --target-version py313 components tests
+ruff format --check components tests
+clang-format --dry-run --Werror components/*/*.h components/*/*.cpp tests/*.cpp
+yamllint -s .github packages/office-desk-*.yaml
+python tests/build.py esp32
+python tests/build.py esp32-passthrough
+```

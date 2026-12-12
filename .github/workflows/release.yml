@@ -1,0 +1,36 @@
+name: Verify release and package sources
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    uses: ./.github/workflows/build.yml
+  package:
+    needs: firmware
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Package tracked sources and documentation
+        run: |
+          git archive --format=zip --output=desk-esphome.zip HEAD \
+            components/ packages/office-desk-esp32.yaml \
+            packages/office-desk-esp32-passthrough.yaml \
+            docs/ tests/ README.md LICENSE requirements*.txt .gitignore .yamllint .github/
+          unzip -t desk-esphome.zip
+          sha256sum desk-esphome.zip > desk-esphome.zip.sha256
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: desk-esphome-${{ github.sha }}
+          path: |
+            desk-esphome.zip
+            desk-esphome.zip.sha256
+          if-no-files-found: error
+          retention-days: 14

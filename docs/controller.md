@@ -33,6 +33,6 @@ for test in protocol motion; do
 done
 ```
 
-The [protocol suite](../tests/protocol.cpp) covers fragmented and corrupt frames, embedded delimiter bytes and keypad variants. The [motion suite](../tests/motion.cpp) covers stale data, target changes, timeouts, reversal, lost releases, queued preset cancellation and timer rollover. To enable CI, place the [optional GitHub Actions example](github-actions.example.yml) at `.github/workflows/tests.yml` using an account authorized to manage workflows. It runs both suites on pushes and pull requests.
+The [protocol suite](../tests/protocol.cpp) covers fragmented and corrupt frames, embedded delimiter bytes and keypad variants. The [motion suite](../tests/motion.cpp) covers stale data, target changes, timeouts, reversal, lost releases, queued preset cancellation and timer rollover. GitHub Actions runs both suites on pushes to main and on pull requests. See [continuous integration](ci.md) for build, lint and release checks.
 
 The native tests do not exercise physical UART hardware. Use the [build instructions](installation.md) to compile both configurations before changing hardware.
