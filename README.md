@@ -13,6 +13,16 @@ Set the height of a compatible LoctekMotion or FlexiSpot desk directly in Home A
 
 Some spare controller ports report height only on wake. They can provide a reading while failing to supply enough feedback for a target move. Check the [installation guide](docs/installation.md) before choosing a connection.
 
+## Language
+
+Choose German (`de`, default), English (`en`), Spanish (`es`), French (`fr`) or Dutch (`nl`) in either desk configuration. Change the existing line under `substitutions` and rebuild.
+
+```yaml
+  desk_language: en
+```
+
+This selects the device name, entity labels, presets and motion messages for the whole device. Keep the [language files](packages/languages/) beside the YAML files in their `languages/` subdirectory. See [language settings and migration](docs/home-assistant.md#language-settings) before switching an existing device.
+
 ## Quick start
 
 1. Download the [main branch](https://github.com/Orishas/esphome-loctekmotion-desk/archive/refs/heads/main.zip) or clone the repository. Keep `packages/` and `components/` side by side.
@@ -22,7 +32,7 @@ Some spare controller ports report height only on wake. They can provide a readi
 
 ## What the controller can stop
 
-A target move starts only after a fresh height reading. Missing feedback, reversed travel, stalled movement and a total runtime limit end the repeated direction command. **Stopp** cancels a queued request and sends a release frame. The desk controller executes stored presets independently once dispatched. A release frame may not interrupt those moves. The software cannot replace physical safety controls.
+A target move starts only after a fresh height reading. Missing feedback, reversed travel, stalled movement and a total runtime limit end the repeated direction command. **Stop** cancels a queued request and sends a release frame. The desk controller executes stored presets independently once dispatched. A release frame may not interrupt those moves. The software cannot replace physical safety controls.
 
 See [controller behavior and tests](docs/controller.md) for timings, supported frames, failure modes and local test commands.
 

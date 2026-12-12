@@ -24,6 +24,8 @@ def build(board: str) -> None:
         config = stage / "packages" / f"office-desk-{board}.yaml"
         config.parent.mkdir()
         shutil.copyfile(root / "packages" / config.name, config)
+        languages = config.parent / "languages"
+        shutil.copytree(root / "packages" / "languages", languages)
         settings = {
             "wifi_ssid": f"ci-{secrets.token_hex(8)}",
             "wifi_password": secrets.token_hex(16),
@@ -32,9 +34,13 @@ def build(board: str) -> None:
         }
         (config.parent / "secrets.yaml").write_text(json.dumps(settings))
         cli = [sys.executable, "-m", "esphome"]
-        subprocess.run(
-            [*cli, "config", str(config)], stdout=subprocess.DEVNULL, check=True
-        )
+        for locale in sorted(languages.glob("*.yaml")):
+            print(f"Validating {board} in {locale.stem}", flush=True)
+            subprocess.run(
+                [*cli, "-s", "desk_language", locale.stem, "config", str(config)],
+                stdout=subprocess.DEVNULL,
+                check=True,
+            )
         subprocess.run([*cli, "compile", str(config)], check=True)
 
 

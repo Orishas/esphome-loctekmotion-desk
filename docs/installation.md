@@ -18,12 +18,13 @@ Both serial links use 9600 baud, 8 data bits, no parity and one stop bit. The pa
 
 ## Prepare ESPHome
 
-Keep the directory structure intact. Each YAML file resolves `../components` relative to its own directory. In ESPHome Device Builder, ensure that path resolves within the mounted configuration directory. If you place the YAML at the configuration root with a sibling `components` folder, change `desk_components` to `./components`.
+Keep the directory structure intact, including the `languages/` directory next to the selected YAML file. Each YAML file resolves `../components` relative to its own directory. In ESPHome Device Builder, ensure that path resolves within the mounted configuration directory. If you place the YAML at the configuration root with a sibling `components` folder, change `desk_components` to `./components`.
 
 Use your local ESPHome secret store for the four `!secret` references in the YAML. For the CLI layout, use an untracked `packages/secrets.yaml`. Keep all values out of Git and build logs. Configure your network, fallback access point and encrypted native API locally. Review OTA access before deployment. The examples enable ESPHome OTA without a separate OTA password.
 
 Adjust the substitutions at the top of the selected file.
 
+- Choose [the display language](home-assistant.md#language-settings) with `desk_language`. The control names in this guide use English (`en`).
 - Give each device a unique `name`. The two examples represent alternative configurations of one desk.
 - Set `min_height` and `max_height` to the verified operating limits. The sample values of 73.5 and 123 are examples only.
 - Select `cm` or `in` to match the physical display. Changing the unit label does not convert measurements. Enter both limits in the same unit.
@@ -45,8 +46,8 @@ On Intel Macs, ESPHome 2026.11.3 has a dependency conflict. The UART reader incl
 ## First use
 
 1. Keep the travel path clear and the original controls available. Flash only the configuration that matches your wiring using your usual ESPHome installation method.
-2. Wait for the wake request about ten seconds after startup. Compare **Tischhöhe** with the displayed value. Resolve missing or implausible readings before any movement.
-3. Test a small target change away from both limits. Check direction, height updates and **Stopp**. The desk can coast beyond the last reported height.
+2. Wait for the wake request about ten seconds after startup. Compare **Desk height** with the displayed value. Resolve missing or implausible readings before any movement.
+3. Test a small target change away from both limits. Check direction, height updates and **Stop**. The desk can coast beyond the last reported height.
 4. For pass-through, verify that a short press, sustained press and release behave as expected. Check operation with Home Assistant disconnected.
 5. Confirm the saved positions before using presets. Do not rely on the ESP stop button to interrupt an autonomous move.
 
@@ -54,7 +55,7 @@ On Intel Macs, ESPHome 2026.11.3 has a dependency conflict. The UART reader incl
 
 | Symptom | Check |
 | --- | --- |
-| No height | Screen enable, shared ground, UART wiring and display units. Try **Display aktivieren**. |
+| No height | Screen enable, shared ground, UART wiring and display units. Try **Wake display**. |
 | Target returns to the previous height | The controller may have timed out waiting for a fresh in-range sample. Check limits and feedback during movement. |
 | Desk stops after a short movement | Some spare jacks do not stream height. Check the panel connection and frame cadence. |
 | Held keypad button stops early | Check for repeated button frames within 500 ms and serial conflicts on GPIO3. |

@@ -29,4 +29,4 @@ jobs:
       - name: Check C++ formatting
         run: clang-format --dry-run --Werror components/*/*.h components/*/*.cpp tests/*.cpp
       - name: Check YAML
-        run: yamllint -s .github packages/office-desk-*.yaml
+        run: yamllint -s .github packages/office-desk-*.yaml packages/languages/

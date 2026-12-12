@@ -139,12 +139,12 @@ public:
 
   const char *status(uint32_t now) const {
     if (phase_ == Phase::WAIT_HEIGHT)
-      return "Warte auf Höhe";
+      return "waiting";
     if (observed_ && now - changed_ < 800)
-      return observed_ > 0 ? "Hochfahren" : "Herunterfahren";
+      return observed_ > 0 ? "up" : "down";
     if (phase_ == Phase::MOVING)
-      return "Anfahren";
-    return in_range(position_) ? "Stillstand" : "Unbekannt";
+      return "starting";
+    return in_range(position_) ? "idle" : "unknown";
   }
 
 private:

@@ -8,9 +8,9 @@ using namespace std::string_view_literals;
 int main() {
   Motion desk;
   desk.limits(70, 125);
-  assert(desk.status(0) == "Unbekannt"sv);
+  assert(desk.status(0) == "unknown"sv);
   assert(desk.observe(80, 0) == 0);
-  assert(desk.status(0) == "Stillstand"sv);
+  assert(desk.status(0) == "idle"sv);
   for (float invalid : {69.f, 126.f, NAN}) {
     assert(desk.request(invalid, 0) == 8);
     assert(!desk.active());
@@ -18,6 +18,7 @@ int main() {
 
   // Never start from a cached height, even after a previous successful read.
   assert(desk.request(90, 100) == 8);
+  assert(desk.status(100) == "waiting"sv);
   assert(desk.tick(1599) == 0);
   assert(desk.tick(1600) == 8);
   assert(desk.observe(81, 1700) == 0 && !desk.active());
@@ -27,20 +28,21 @@ int main() {
 
   desk.request(90, 2000);
   desk.observe(81, 2050);
+  assert(desk.status(2050) == "starting"sv);
   assert(desk.tick(2050) == 1);
   assert(desk.tick(2157) == 0);
   assert(desk.tick(2158) == 1);
   desk.observe(82, 2200);
-  assert(desk.status(2200) == "Hochfahren"sv);
+  assert(desk.status(2200) == "up"sv);
   assert(desk.observe(90.1f, 2300) == 8);
   assert(desk.tick(2400) == 0);
-  assert(desk.status(3200) == "Stillstand"sv);
+  assert(desk.status(3200) == "idle"sv);
 
   desk.request(75, 3300);
   desk.observe(90, 3350);
   assert(desk.tick(3350) == 2);
   desk.observe(89, 3500);
-  assert(desk.status(3500) == "Herunterfahren"sv);
+  assert(desk.status(3500) == "down"sv);
   assert(desk.observe(75, 3600) == 8);
 
   // New target interrupts the previous drive and waits for fresh feedback.

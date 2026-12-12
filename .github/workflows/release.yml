@@ -21,7 +21,7 @@ jobs:
       - name: Package tracked sources and documentation
         run: |
           git archive --format=zip --output=desk-esphome.zip HEAD \
-            components/ packages/office-desk-esp32.yaml \
+            components/ packages/languages/ packages/office-desk-esp32.yaml \
             packages/office-desk-esp32-passthrough.yaml \
             docs/ tests/ README.md LICENSE requirements*.txt .gitignore .yamllint .github/
           unzip -t desk-esphome.zip

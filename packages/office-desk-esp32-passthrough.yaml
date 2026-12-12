@@ -1,6 +1,8 @@
 substitutions:
+  desk_language: de  # de, en, es, fr, nl
+  desk_labels: !include languages/${desk_language}.yaml
   desk_components: ../components
-  device_name: Schreibtisch
+  device_name: ${desk_labels.device}
   name: office-desk-flexispot
   unit_of_measurement: "cm" # or "in"
   min_height: "73.5"
@@ -14,13 +16,13 @@ substitutions:
   screen_pin: GPIO23
   encryption_key: !secret encryption_key
   # Rename to match your control panel (e.g. "Preset 3" / "Preset 4")
-  preset_1_name: "Position 1"
+  preset_1_name: ${desk_labels.preset_1}
   preset_1_icon: mdi:numeric-1-box
-  preset_2_name: "Position 2"
+  preset_2_name: ${desk_labels.preset_2}
   preset_2_icon: mdi:numeric-2-box
-  preset_3_name: "Stehen"
+  preset_3_name: ${desk_labels.stand}
   preset_3_icon: mdi:human-handsup
-  preset_4_name: "Sitzen"
+  preset_4_name: ${desk_labels.sit}
   preset_4_icon: mdi:chair-rolling
 
 external_components:
@@ -34,7 +36,7 @@ esp32:
 esphome:
   name: ${name}
   friendly_name: ${device_name}
-  comment: Höhenverstellbarer Schreibtisch
+  comment: ${desk_labels.description}
 
   on_boot:
     priority: -100
@@ -78,16 +80,16 @@ uart:
 
 sensor:
   - platform: wifi_signal
-    name: "WLAN-Signal"
+    name: ${desk_labels.wifi}
     update_interval: 60s
 
   - platform: uptime
-    name: Betriebszeit
+    name: ${desk_labels.uptime}
 
 number:
   - platform: loctekmotion_desk
     id: set_desk_height
-    name: Zielhöhe
+    name: ${desk_labels.target}
     icon: mdi:desk
     mode: slider
     uart_id: desk_uart
@@ -97,10 +99,18 @@ number:
     max_value: ${max_height}
     height:
       id: desk_height
-      name: Tischhöhe
+      name: ${desk_labels.height}
       unit_of_measurement: ${unit_of_measurement}
     motion:
-      name: Bewegungsstatus
+      name: ${desk_labels.motion}
+      filters:
+        - map:
+            - "unknown -> ${desk_labels.unknown}"
+            - "waiting -> ${desk_labels.waiting}"
+            - "starting -> ${desk_labels.starting}"
+            - "up -> ${desk_labels.up}"
+            - "down -> ${desk_labels.down}"
+            - "idle -> ${desk_labels.idle}"
       icon: mdi:arrow-up-down
 
 switch:
@@ -115,7 +125,7 @@ switch:
     internal: true
 
   - platform: uart
-    name: "Alarm ausschalten"
+    name: ${desk_labels.alarm_off}
     id: switch_alarm
     icon: mdi:alarm
     data: [0x9b, 0x06, 0x02, 0x40, 0x00, 0xAC, 0x90, 0x9d]
@@ -128,7 +138,7 @@ switch:
     entity_category: "config"
 
   - platform: uart
-    name: "Kindersicherung"
+    name: ${desk_labels.child_lock}
     id: switch_child_lock
     icon: mdi:account-lock
     data: [0x9b, 0x06, 0x02, 0x20, 0x00, 0xac, 0xb8, 0x9d]
@@ -142,7 +152,7 @@ switch:
 
 button:
   - platform: template
-    name: Stopp
+    name: ${desk_labels.stop}
     icon: mdi:stop-circle
     on_press:
       - lambda: id(set_desk_height).stop();
@@ -178,7 +188,7 @@ button:
       - lambda: id(set_desk_height).preset(5);
 
   - platform: template
-    name: "Speichern"
+    name: ${desk_labels.save}
     id: button_m
     icon: mdi:alpha-m-box
     entity_category: "config"
@@ -188,7 +198,7 @@ button:
           data: [0x9b, 0x06, 0x02, 0x20, 0x00, 0xac, 0xb8, 0x9d]
 
   - platform: template
-    name: "Display aktivieren"
+    name: ${desk_labels.wake}
     id: button_wake_screen
     icon: mdi:gesture-tap-button
     entity_category: "config"
@@ -196,7 +206,7 @@ button:
       - lambda: id(set_desk_height).wake();
 
   - platform: template
-    name: "Alarm"
+    name: ${desk_labels.alarm}
     id: button_alarm
     icon: mdi:alarm
     on_press:
@@ -205,5 +215,5 @@ button:
           data: [0x9b, 0x06, 0x02, 0x40, 0x00, 0xAC, 0x90, 0x9d]
 
   - platform: restart
-    name: "Neustart"
+    name: ${desk_labels.restart}
     entity_category: "config"

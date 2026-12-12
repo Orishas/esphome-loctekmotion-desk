@@ -13,7 +13,7 @@ The workflows use read-only repository permissions and do not require any reposi
 
 ## Firmware and release behavior
 
-Each build runs on an isolated runner. The [build helper](../tests/build.py) stages only the selected YAML and the component directory in a temporary workspace. It generates disposable settings, validates the configuration, compiles the firmware and discards the workspace. It does not read local network settings or upload compiled binaries.
+Each build runs on an isolated runner. The [build helper](../tests/build.py) stages the selected YAML, language files and component directory in a temporary workspace. It generates disposable settings, validates each language, compiles the default language and discards the workspace. It does not read local network settings or upload compiled binaries.
 
 To check a release candidate without publishing, run **Verify release and package sources** manually on the selected branch. The workflow does not create a release or change release assets. Download the source artifact from the completed run, extract it, then run `sha256sum -c desk-esphome.zip.sha256` in the extracted directory. Build the device-specific firmware with your own local configuration as described in the [installation guide](installation.md).
 
@@ -26,7 +26,7 @@ python -m pip install -r requirements.txt -r requirements-lint.txt
 ruff check --select E4,E7,E9,F,I,UP,B,SIM --target-version py313 components tests
 ruff format --check components tests
 clang-format --dry-run --Werror components/*/*.h components/*/*.cpp tests/*.cpp
-yamllint -s .github packages/office-desk-*.yaml
+yamllint -s .github packages/office-desk-*.yaml packages/languages/
 python tests/build.py esp32
 python tests/build.py esp32-passthrough
 ```
