@@ -38,6 +38,8 @@ See [controller behavior and tests](docs/controller.md) for timings, supported f
 
 See [continuous integration](docs/ci.md) for automated tests, both firmware builds and release artifacts.
 
+See the [changelog](CHANGELOG.md) for version history and migration notes.
+
 ## Credits and license
 
 Derived from [iMicknl/LoctekMotion_IoT at 51494ae](https://github.com/iMicknl/LoctekMotion_IoT/tree/51494ae8f7632e01de75cf82daad2b075ca38e61). The project retains the upstream [MIT license](LICENSE) and copyright notice. This independent implementation adds a shared frame decoder, direct height controller, motion monitoring and native regression tests.

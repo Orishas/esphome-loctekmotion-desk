@@ -1,0 +1,17 @@
+# Changelog
+
+## 0.2.0 (unreleased)
+
+- Select German, English, Spanish, French or Dutch with `desk_language` in either ESP32 configuration. The selection applies to device and entity names, preset buttons and motion messages.
+- Report the project name `orishas.loctekmotion-desk` and version `0.2.0` through ESPHome.
+- Validate both configurations in every supported language during CI. Include the translations and changelog in the release source archive.
+
+### Upgrading from 0.1.0
+
+Keep the [languages directory](packages/languages/) next to the configuration file and update the component and YAML together. German remains the default. After changing languages, check entity IDs and any automations that compare motion text. Custom configurations that read the raw component states directly now receive [language-independent keys](docs/home-assistant.md#language-settings).
+
+## 0.1.0 (2026-12-12)
+
+- Introduced direct height targets, height feedback, motion status, four memory buttons and a stop button.
+- Added direct and keypad pass-through ESP32 configurations, UART frame validation and local movement timeouts.
+- Added native tests and automated firmware builds.

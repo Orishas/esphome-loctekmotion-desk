@@ -33,6 +33,9 @@ esp32:
     type: esp-idf
 
 esphome:
+  project:
+    name: orishas.loctekmotion-desk
+    version: "0.2.0"
   name: ${name}
   friendly_name: ${device_name}
   comment: ${desk_labels.description}
