@@ -13,8 +13,7 @@ public:
   void set_direction_interval(uint32_t ms) {
     motion_.set_direction_interval(ms);
   }
-  void set_screen(InternalGPIOPin *pin, bool retry, bool release) {
-    motion_.set_preset_release(release);
+  void set_screen(InternalGPIOPin *pin, bool retry) {
     screen_ = pin;
     motion_.set_screen_retry(retry);
   }

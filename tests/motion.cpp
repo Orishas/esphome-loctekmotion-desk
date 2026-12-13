@@ -106,8 +106,9 @@ int main() {
   assert(desk.tick(2200) == 0);
   assert(desk.tick(2505) == Motion::RELEASE);
   assert(desk.tick(3010) == Motion::RELEASE);
+  assert(desk.tick(3049) == 0);
+  desk.observe(80, 3050);
   assert(desk.tick(3249) == 0);
-  desk.observe(80, 3249);
   assert(desk.tick(3250) == 5);
   assert(desk.tick(3251) == 0);
   assert(desk.tick(4250) == Motion::RELEASE);
@@ -116,7 +117,7 @@ int main() {
   assert(desk.tick(28250) == 0);
 
   desk.preset(9, 30000);
-  desk.observe(80, 31249);
+  desk.observe(80, 31050);
   assert(desk.tick(31250) == 9);
   desk.request(95, 32000);
   desk.observe(80, 32020);
@@ -140,7 +141,7 @@ int main() {
   assert(desk.tick(3500) == Motion::RELEASE); // Stale command
   assert(desk.tick(3600) == 0);
   desk.preset(5, 4000);
-  desk.observe(80, 5249);
+  desk.observe(80, 5050);
   assert(desk.tick(5250) == 5);
   desk.stop();
   assert(desk.tick(6250) == 0);
@@ -168,9 +169,10 @@ int main() {
   assert(desk.tick(1150) == Motion::RELEASE);
   assert(desk.tick(1650) == Motion::RELEASE);
   assert(desk.tick(1900) == 0);
-  desk.observe(85, 1950);
-  assert(desk.tick(1950) == 5);
-  assert(desk.tick(2000) == 0);
+  desk.observe(85, 1901);
+  assert(desk.tick(2100) == 0);
+  assert(desk.tick(2101) == 5);
+  assert(desk.tick(2102) == 0);
   desk.stop();
 
   // No response, late response, stale response, out of range.
@@ -182,7 +184,7 @@ int main() {
   assert(desk.tick(2152) == 0);
   desk.preset(9, 0);
   desk.observe(85, 50);
-  assert(desk.tick(500) == Motion::RELEASE && !desk.screen_released());
+  assert(desk.tick(1050) == 0 && !desk.screen_released());
   assert(desk.tick(1250) != 9);
   assert(desk.observe(126, 1300) == Motion::RELEASE && !desk.active());
 
@@ -211,40 +213,50 @@ int main() {
   assert(desk.observe(80, 500) == 0 && !desk.active());
   assert(desk.tick(1699) == 0);
 
-  // Optional release spans one native frame. No neutral retry after
-  // confirmation.
-  desk.set_preset_release(true);
+  // Cold and warm response times from the display probe, in milliseconds.
+  assert(desk.preset(5, 0) == Motion::RELEASE);
+  assert(desk.tick(505) == 0 && desk.screen_released());
+  assert(desk.tick(672) == Motion::RELEASE && !desk.screen_released());
+  assert(desk.tick(1217) == Motion::RELEASE);
+  desk.observe(74, 1261);
+  assert(desk.tick(1460) == 0);
+  assert(desk.tick(1461) == 5 && !desk.screen_released());
+  assert(desk.tick(1462) == 0);
+  desk.stop();
+
   desk.preset(9, 0);
-  desk.observe(114, 100);
+  desk.observe(114, 57);
+  assert(desk.tick(256) == 0);
+  assert(desk.tick(257) == 9 && !desk.screen_released());
+  desk.observe(114, 276);
+  assert(desk.tick(477) == 0);
+  desk.stop();
+
+  // No neutral retry at 500 ms. New samples do not restart the delay.
+  desk.preset(9, 0);
+  desk.observe(114, 450);
   assert(desk.tick(500) == 0 && !desk.screen_released());
-  assert(desk.tick(999) == 0);
-  assert(desk.tick(1000) == 9 && desk.screen_released());
-  assert(desk.tick(1149) == 0 && desk.screen_released());
-  assert(desk.tick(1150) == 0 && !desk.screen_released());
-  assert(desk.tick(2000) == Motion::RELEASE);
-  assert(desk.tick(26000) == 0);
-
-  // Recovered enable needs a full second high, even over timer wrap.
-  desk.preset(5, UINT32_MAX - 499);
-  assert(desk.tick(0) == 0 && desk.screen_released());
-  assert(desk.tick(150) == Motion::RELEASE && !desk.screen_released());
-  desk.observe(74, 740);
-  assert(desk.tick(1149) == 0);
-  assert(desk.tick(1150) == 5 && desk.screen_released());
-  assert(desk.stop() == Motion::RELEASE && !desk.screen_released());
-  desk.preset(9, 0);
-  desk.observe(114, 100);
-  assert(desk.tick(1000) == 9);
-  desk.preset(5, 1010);
-  assert(!desk.screen_released());
-  assert(desk.tick(2510) == Motion::RELEASE && !desk.active());
-
+  desk.observe(114, 640);
+  assert(desk.tick(650) == 9 && !desk.screen_released());
   desk.preset(5, 0);
-  desk.observe(80, 0);
-  assert(desk.tick(1000) == Motion::RELEASE && !desk.screen_released());
-  assert(desk.tick(1500) == Motion::RELEASE && !desk.active());
-  desk.preset(5, 0, true);
-  assert(desk.tick(200) == 5 && !desk.screen_released());
+  desk.observe(74, 57);
+  desk.stop();
+  assert(desk.tick(257) == 0);
+  desk.preset(5, 0);
+  desk.observe(74, 57);
+  desk.preset(9, 100);
+  assert(desk.tick(257) == 0);
+  assert(desk.tick(1600) == Motion::RELEASE);
+  desk.preset(5, 0);
+  desk.tick(500);
+  desk.tick(650);
+  desk.observe(74, 1950);
+  assert(desk.tick(2150) == Motion::RELEASE && !desk.active());
+  desk.preset(5, UINT32_MAX - 150);
+  desk.observe(74, UINT32_MAX - 99);
+  assert(desk.tick(99) == 0);
+  assert(desk.tick(100) == 5 && !desk.screen_released());
+  desk.stop();
 
   desk.set_direction_interval(90);
   desk.request(95, 0);

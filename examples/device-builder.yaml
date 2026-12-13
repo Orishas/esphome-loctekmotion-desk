@@ -9,7 +9,6 @@ substitutions:
   tx_pin: GPIO17
   rx_pin: GPIO16
   screen_pin: GPIO23
-  preset_release: "false"
   direction_interval_ms: "108"
   screen_wake_retry: "false"  # Optional for verified direct connections
   rx_pin_keypad: GPIO3  # Only used in pass-through mode

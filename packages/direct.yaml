@@ -8,7 +8,6 @@ substitutions:
   tx_pin: GPIO17 # TXD 2
   rx_pin: GPIO16 # RXD 2
   screen_pin: GPIO23
-  preset_release: "false"
   direction_interval_ms: "108"
   screen_wake_retry: "false"
   # Rename to match your control panel (e.g. "Preset 3" / "Preset 4")
@@ -53,7 +52,6 @@ number:
   - platform: loctekmotion_desk
     id: set_desk_height
     screen_pin: ${screen_pin}
-    preset_release: ${preset_release}
     direction_interval_ms: ${direction_interval_ms}
     screen_wake_retry: ${screen_wake_retry}
     name: ${desk_labels.target}

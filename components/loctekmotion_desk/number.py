@@ -32,11 +32,11 @@ def validate_limits(config):
         != config[CONF_UNIT_OF_MEASUREMENT]
     ):
         raise cv.Invalid("Height and target must have the same unit")
-    if (config["screen_wake_retry"] or config["preset_release"]) and (
+    if config["screen_wake_retry"] and (
         "screen_pin" not in config or CONF_KEYPAD in config
     ):
         raise cv.Invalid(
-            "Screen wake retry or preset release requires a direct connection and screen_pin"
+            "Screen wake retry requires a direct connection and screen_pin"
         )
     return config
 
@@ -49,7 +49,6 @@ CONFIG_SCHEMA = cv.All(
     .extend(uart.UART_DEVICE_SCHEMA)
     .extend(
         {
-            cv.Optional("preset_release", default=False): cv.boolean,
             cv.Optional("direction_interval_ms", default=108): cv.int_range(
                 min=80, max=150
             ),
@@ -108,9 +107,7 @@ async def to_code(config):
     cg.add(var.set_direction_interval(config["direction_interval_ms"]))
     if "screen_pin" in config:
         pin = await cg.gpio_pin_expression(config["screen_pin"])
-        cg.add(
-            var.set_screen(pin, config["screen_wake_retry"], config["preset_release"])
-        )
+        cg.add(var.set_screen(pin, config["screen_wake_retry"]))
     await uart.register_uart_device(var, config)
     cg.add(var.set_height(await sensor.new_sensor(config[CONF_HEIGHT])))
     cg.add(var.set_motion(await text_sensor.new_text_sensor(config[CONF_MOTION])))
