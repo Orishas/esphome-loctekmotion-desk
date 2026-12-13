@@ -2,6 +2,7 @@
 
 ## 0.3.2 (unreleased)
 
+- Add opt-in screen enable release at native preset dispatch and configurable target frame spacing (default 108 ms).
 - Require a new valid height before dispatching a remote preset. A silent controller now times out without a movement command.
 - Add optional screen enable recovery for direct connections. See the [upgrade and test instructions](docs/device-builder.md#optional-wake-recovery).
 - Move screen pin management into the desk component. Preserve physical keypad timing and travel watchdogs.

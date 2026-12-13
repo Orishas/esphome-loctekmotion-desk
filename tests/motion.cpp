@@ -210,4 +210,45 @@ int main() {
   assert(desk.tick(449) == Motion::RELEASE);
   assert(desk.observe(80, 500) == 0 && !desk.active());
   assert(desk.tick(1699) == 0);
+
+  // Optional release spans one native frame. No neutral retry after
+  // confirmation.
+  desk.set_preset_release(true);
+  desk.preset(9, 0);
+  desk.observe(114, 100);
+  assert(desk.tick(500) == 0 && !desk.screen_released());
+  assert(desk.tick(999) == 0);
+  assert(desk.tick(1000) == 9 && desk.screen_released());
+  assert(desk.tick(1149) == 0 && desk.screen_released());
+  assert(desk.tick(1150) == 0 && !desk.screen_released());
+  assert(desk.tick(2000) == Motion::RELEASE);
+  assert(desk.tick(26000) == 0);
+
+  // Recovered enable needs a full second high, even over timer wrap.
+  desk.preset(5, UINT32_MAX - 499);
+  assert(desk.tick(0) == 0 && desk.screen_released());
+  assert(desk.tick(150) == Motion::RELEASE && !desk.screen_released());
+  desk.observe(74, 740);
+  assert(desk.tick(1149) == 0);
+  assert(desk.tick(1150) == 5 && desk.screen_released());
+  assert(desk.stop() == Motion::RELEASE && !desk.screen_released());
+  desk.preset(9, 0);
+  desk.observe(114, 100);
+  assert(desk.tick(1000) == 9);
+  desk.preset(5, 1010);
+  assert(!desk.screen_released());
+  assert(desk.tick(2510) == Motion::RELEASE && !desk.active());
+
+  desk.preset(5, 0);
+  desk.observe(80, 0);
+  assert(desk.tick(1000) == Motion::RELEASE && !desk.screen_released());
+  assert(desk.tick(1500) == Motion::RELEASE && !desk.active());
+  desk.preset(5, 0, true);
+  assert(desk.tick(200) == 5 && !desk.screen_released());
+
+  desk.set_direction_interval(90);
+  desk.request(95, 0);
+  desk.observe(80, 10);
+  assert(desk.tick(10) == 1 && desk.tick(99) == 0 && desk.tick(100) == 1);
+  assert(desk.tick(1010) == Motion::RELEASE);
 }

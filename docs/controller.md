@@ -11,12 +11,12 @@ The [frame decoder](../components/loctekmotion_protocol/frame.h) checks start an
 | Condition | Response |
 | --- | --- |
 | New target | Release any previous drive, wake the display and require fresh in-range feedback. Repeat neutral wake requests about every 500 ms while waiting for a remote target. |
-| Valid height | Choose direction from measured height and target. Repeat the direction command every 108 ms. |
+| Valid height | Choose direction from measured height and target. Repeat the direction command every 108 ms by default. |
 | Target reached or crossed, reversed travel or out-of-range reading | End the drive and send release. |
 | No valid feedback for 1 s or no progress for 2 s | End the drive and send release. |
 | 30 s from the initial request | End the drive even if progress continues. |
 | Missing held-key repeats for 500 ms | End manual travel. Release and press again to restart. |
-| Home Assistant preset | Send the memory command once after 1.25 s only if a new valid in-range height less than 1 s old is available. Stop cancels the queued command. |
+| Home Assistant preset | By default, send the memory command once after 1.25 s only if a new valid in-range height less than 1 s old is available. Stop cancels the queued command. |
 | Keypad preset | Keep the 200 ms delay for physical keys. |
 | After a Home Assistant preset | Request height about once per second for up to 25 s. Stop or a new movement request cancels polling. Never poll during a held direction command. |
 
@@ -27,6 +27,10 @@ Once dispatched, a stored preset runs on the control box. The ESP cannot guarant
 Remote requests discard buffered UART bytes and partial frames. An acknowledgement or heartbeat alone cannot confirm height. Without confirmation the request expires after 1.5 s. A late reply cannot start a cancelled or expired move. **Wake display** uses the same checks without requesting motion. It runs once at boot and ignores presses during a pending operation or post-preset polling.
 
 For a verified direct connection, `screen_wake_retry: "true"` enables one recovery attempt if there is no valid height after 500 ms. The ESP temporarily switches the enable pin to input with a weak pull-down for 150 ms, then restores the high output and requests height again. The line may stay high if another device drives it. Recovery allows preset dispatch from 1.9 s until the 2.15 s deadline, measured from the initial request. Target motion can begin upon fresh feedback. Travel watchdogs remain unchanged. The ESP never repeats a dispatched preset.
+
+With `preset_release: "true"`, a direct remote preset uses a different dispatch time. Wait at least 1 s from the request or the restoration of screen enable, whichever came last. Skip further neutral wake frames while height feedback is fresh. At dispatch, switch the pin to input with a weak pull-down for 150 ms, send the preset once and restore HIGH. Stop or replacement restores HIGH immediately. The same confirmation and expiry rules apply. This experimental sequence adapts the [archived E8 sketch](https://github.com/iMicknl/LoctekMotion_IoT/blob/51494ae/archive/arduino/flexispot_e8.ino#L54-L93) without actively driving the shared line low.
+
+`direction_interval_ms` sets the spacing of repeated direction frames for target heights (80–150 ms, default 108). It leaves native presets, physical keypad timing and watchdogs unchanged.
 
 ## Tests
 

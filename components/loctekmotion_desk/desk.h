@@ -10,7 +10,11 @@
 namespace esphome::loctekmotion_desk {
 class Desk : public number::Number, public Component, public uart::UARTDevice {
 public:
-  void set_screen(InternalGPIOPin *pin, bool retry) {
+  void set_direction_interval(uint32_t ms) {
+    motion_.set_direction_interval(ms);
+  }
+  void set_screen(InternalGPIOPin *pin, bool retry, bool release) {
+    motion_.set_preset_release(release);
     screen_ = pin;
     motion_.set_screen_retry(retry);
   }

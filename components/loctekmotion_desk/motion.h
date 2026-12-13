@@ -11,7 +11,9 @@ public:
   static constexpr uint8_t RELEASE = 8;
   enum class Phase { IDLE, WAIT_HEIGHT, MOVING, PRESET, PROBE };
   void set_screen_retry(bool enabled) { retry_enabled_ = enabled; }
-  bool screen_released() const { return recovering_; }
+  void set_preset_release(bool enabled) { release_enabled_ = enabled; }
+  void set_direction_interval(uint32_t ms) { interval_ = ms; }
+  bool screen_released() const { return recovering_ || preset_released_; }
   bool waiting() const {
     return phase_ == Phase::WAIT_HEIGHT || phase_ == Phase::PROBE ||
            (phase_ == Phase::PRESET && !keypad_preset_);
@@ -40,7 +42,7 @@ public:
     direction_ = 0;
     manual_ = false;
     polling_ = false;
-    recovering_ = retried_ = confirmed_ = false;
+    recovering_ = retried_ = confirmed_ = preset_released_ = false;
     return RELEASE;
   }
 
@@ -61,6 +63,7 @@ public:
       preset_ = code;
       keypad_preset_ = keypad;
       phase_ = Phase::PRESET;
+      enabled_since_ = now;
       started_ = sent_ = now;
     }
     return RELEASE;
@@ -125,7 +128,7 @@ public:
       phase_ = Phase::MOVING;
       progress_ = now;
       best_ = x;
-      sent_ = now - 108;
+      sent_ = now - (manual_ ? 108u : interval_);
     }
     if ((target_ - x) * direction_ <= 0.049f)
       return stop();
@@ -166,22 +169,29 @@ public:
         if (now - sent_ < 150)
           return 0;
         recovering_ = false;
+        enabled_since_ = now;
         sent_ = now;
         return RELEASE;
       }
     }
+    if (preset_released_ && elapsed >= 150)
+      preset_released_ = false;
+    const bool pulse =
+        phase_ == Phase::PRESET && !keypad_preset_ && release_enabled_;
+    const bool fresh = confirmed_ && now - sample_ < 1000;
+    const bool ready = pulse ? now - enabled_since_ >= 1000
+                             : elapsed >= (retried_ ? 1900u : 1250u);
     if (phase_ == Phase::PRESET &&
-        (keypad_preset_ ? elapsed >= 200
-                        : (confirmed_ && now - sample_ < 1000 &&
-                           elapsed >= (retried_ ? 1900u : 1250u)))) {
+        (keypad_preset_ ? elapsed >= 200 : fresh && ready)) {
       phase_ = Phase::IDLE;
       polling_ = !keypad_preset_;
+      preset_released_ = pulse;
       started_ = sent_ = now;
       return preset_;
     }
     // Retry wake only before driving. A neutral frame during a direction
     // hold would release the motor. Never replay a memory command.
-    if (waiting() && !manual_ && now - sent_ >= 500) {
+    if (waiting() && !manual_ && !(pulse && fresh) && now - sent_ >= 500) {
       sent_ = now;
       return RELEASE;
     }
@@ -193,7 +203,7 @@ public:
         return RELEASE;
       }
     }
-    if (phase_ != Phase::MOVING || now - sent_ < 108)
+    if (phase_ != Phase::MOVING || now - sent_ < (manual_ ? 108u : interval_))
       return 0;
     sent_ = now;
     return direction_ > 0 ? 1 : 2;
@@ -216,6 +226,8 @@ private:
       last_key_{0};
   int direction_{0}, observed_{0};
   uint8_t key_{0}, preset_{0};
+  uint32_t enabled_since_{0}, interval_{108};
+  bool release_enabled_{false}, preset_released_{false};
   bool retry_enabled_{false}, recovering_{false}, retried_{false},
       confirmed_{false};
   bool manual_{false}, keypad_preset_{false}, polling_{false};
