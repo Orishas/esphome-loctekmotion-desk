@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.1 (unreleased)
+## [0.3.1](https://github.com/Orishas/esphome-loctekmotion-desk/releases/tag/v0.3.1) (2026-12-13)
 
 - Retry neutral wake requests while waiting for a fresh height. Keep the existing movement deadlines and reject stale readings.
 - Allow 1.25 seconds for wake-up before sending a Home Assistant preset once. Keep the physical keypad delay at 200 ms.
