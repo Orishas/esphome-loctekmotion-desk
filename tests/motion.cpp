@@ -19,7 +19,10 @@ int main() {
   // Never start from a cached height, even after a previous successful read.
   assert(desk.request(90, 100) == 8);
   assert(desk.status(100) == "waiting"sv);
-  assert(desk.tick(1599) == 0);
+  assert(desk.tick(599) == 0);
+  assert(desk.tick(600) == Motion::RELEASE);
+  assert(desk.tick(601) == 0);
+  assert(desk.tick(1100) == Motion::RELEASE);
   assert(desk.tick(1600) == 8);
   assert(desk.observe(81, 1700) == 0 && !desk.active());
   desk.request(81, 1800);
@@ -97,9 +100,47 @@ int main() {
   assert(desk.tick(1499) == 0);
   assert(desk.tick(1500) == 9);
   assert(desk.tick(1800) == 0);
+  // A sleeping controller can ignore the first wake. Retry only neutral
+  // frames, then send exactly one memory command and poll for feedback.
   desk.preset(5, 2000);
-  assert(desk.stop() == 8);
   assert(desk.tick(2200) == 0);
+  assert(desk.tick(2505) == Motion::RELEASE);
+  assert(desk.tick(3010) == Motion::RELEASE);
+  assert(desk.tick(3249) == 0);
+  assert(desk.tick(3250) == 5);
+  assert(desk.tick(3251) == 0);
+  assert(desk.tick(4250) == Motion::RELEASE);
+  assert(desk.tick(4251) == 0);
+  assert(desk.tick(27250) == Motion::RELEASE);
+  assert(desk.tick(28250) == 0);
+
+  desk.preset(9, 30000);
+  assert(desk.tick(31250) == 9);
+  desk.request(95, 32000);
+  desk.observe(80, 32020);
+  assert(desk.tick(32020) == 1);
+  assert(desk.tick(32250) == 1); // No poll during a drive.
+  desk.stop();
+  assert(desk.tick(33250) == 0);
+
+  desk.request(95, UINT32_MAX - 200);
+  assert(desk.tick(299) == Motion::RELEASE);
+  desk.observe(80, 350);
+  assert(desk.tick(350) == 1);
+  desk.stop();
+
+  // Cancel pending work even after the last wake attempt.
+  desk.preset(5, 2000);
+  assert(desk.tick(3000) == Motion::RELEASE);
+  assert(desk.stop() == 8);
+  assert(desk.tick(3250) == 0);
+  desk.preset(5, 2000);
+  assert(desk.tick(3500) == Motion::RELEASE); // Stale command
+  assert(desk.tick(3600) == 0);
+  desk.preset(5, 4000);
+  assert(desk.tick(5250) == 5);
+  desk.stop();
+  assert(desk.tick(6250) == 0);
   desk.request(90, 2300);
   desk.stop();
   desk.observe(80, 2350);

@@ -21,7 +21,7 @@ substitutions:
 esphome:
   project:
     name: orishas.loctekmotion-desk
-    version: "0.3.0"
+    version: "0.3.1"
   friendly_name: ${device_name}
   comment: ${desk_labels.description}
 

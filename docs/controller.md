@@ -10,13 +10,15 @@ The [frame decoder](../components/loctekmotion_protocol/frame.h) checks start an
 
 | Condition | Response |
 | --- | --- |
-| New target | Release any previous drive, wake the display and wait up to 1.5 s for fresh feedback. |
+| New target | Release any previous drive, wake the display and wait up to 1.5 s for fresh feedback. Retry the neutral wake frame at approximately 500 and 1000 ms while waiting for a remote target. |
 | Valid height | Choose direction from measured height and target. Repeat the direction command every 108 ms. |
 | Target reached or crossed, reversed travel or out-of-range reading | End the drive and send release. |
 | No valid feedback for 1 s or no progress for 2 s | End the drive and send release. |
 | 30 s from the initial request | End the drive even if progress continues. |
 | Missing held-key repeats for 500 ms | End manual travel. Release and press again to restart. |
-| Preset selected | Queue one command after a 200 ms wake delay. Stop can cancel it while queued. |
+| Home Assistant preset | Wake the display and repeat the neutral frame at about 500 and 1000 ms. Send the memory command once after 1.25 s. Stop cancels a queued command. Discard it if the loop misses the 1.5 s deadline. |
+| Keypad preset | Keep the 200 ms delay for physical keys. |
+| After a Home Assistant preset | Request height about once per second for up to 25 s. Stop or a new movement request cancels polling. Never poll during a held direction command. |
 
 Once dispatched, a stored preset runs on the control box. The ESP cannot guarantee interruption or enforce its target-move limits during that operation. The configured limits also do not constrain an independent physical controller.
 
