@@ -158,6 +158,36 @@ int main() {
   desk.observe(85, 9550);
   assert(desk.tick(9600) == 0);
 
+  // UART-only wake keeps enable asserted through probes, presets and expiry.
+  Motion uart_only;
+  uart_only.limits(70, 125);
+  assert(uart_only.probe(0) == Motion::RELEASE);
+  for (uint32_t t = 1; t <= 1500; ++t) {
+    assert(uart_only.tick(t) == (t % 500 == 0 ? Motion::RELEASE : 0));
+    assert(!uart_only.screen_released());
+  }
+  assert(!uart_only.active());
+
+  // Replay the old height timestamp as a hypothetical independent reply.
+  // The actual trace sent the preset at 1228 ms, before height at 1274 ms.
+  assert(uart_only.preset(5, 2000) == Motion::RELEASE);
+  for (uint32_t t = 1; t <= 2000; ++t) {
+    if (t == 1274)
+      uart_only.observe(73.5f, 2000 + t);
+    const auto expected = t == 500 || t == 1000 ? Motion::RELEASE
+                          : t == 1474           ? 5
+                                                : 0;
+    assert(uart_only.tick(2000 + t) == expected);
+    assert(!uart_only.screen_released());
+  }
+  // With only a cached height, no memory command may be sent.
+  assert(uart_only.preset(5, 5000) == Motion::RELEASE);
+  for (uint32_t t = 1; t <= 1500; ++t) {
+    assert(uart_only.tick(5000 + t) == (t % 500 == 0 ? Motion::RELEASE : 0));
+    assert(!uart_only.screen_released());
+  }
+  assert(!uart_only.active());
+
   desk.set_screen_retry(true);
   desk.preset(5, 0);
   assert(desk.status(0) == "waiting"sv);
