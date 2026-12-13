@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 (unreleased)
+
+- Retry neutral wake requests while waiting for a fresh height. Keep the existing movement deadlines and reject stale readings.
+- Allow 1.25 seconds for wake-up before sending a Home Assistant preset once. Keep the physical keypad delay at 200 ms.
+- Request height updates once per second for up to 25 seconds after a remote preset. Remove custom preset polling when upgrading.
+
 ## [0.3.0](https://github.com/Orishas/esphome-loctekmotion-desk/releases/tag/v0.3.0) (2026-12-12)
 
 - Add a [single-file setup for ESPHome Device Builder](docs/device-builder.md). One version pin selects both remote packages and C++ components.

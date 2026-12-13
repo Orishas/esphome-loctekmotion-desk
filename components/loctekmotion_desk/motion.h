@@ -25,6 +25,7 @@ public:
     phase_ = Phase::IDLE;
     direction_ = 0;
     manual_ = false;
+    polling_ = false;
     return RELEASE;
   }
 
@@ -32,19 +33,20 @@ public:
     stop();
     if (in_range(target)) {
       target_ = target;
-      started_ = now;
+      started_ = sent_ = now;
       manual_ = manual;
       phase_ = Phase::WAIT_HEIGHT;
     }
     return RELEASE; // Wake the display and require a NEW sample before driving.
   }
 
-  uint8_t preset(uint8_t code, uint32_t now) {
+  uint8_t preset(uint8_t code, uint32_t now, bool keypad = false) {
     stop();
     if (code == 3 || code == 4 || code == 5 || code == 9) {
       preset_ = code;
+      keypad_preset_ = keypad;
       phase_ = Phase::PRESET;
-      started_ = now;
+      started_ = sent_ = now;
     }
     return RELEASE;
   }
@@ -62,7 +64,7 @@ public:
     case 4:
     case 5:
     case 9:
-      return preset(code, now);
+      return preset(code, now, true);
     case 6:
     case 7:
       stop();
@@ -125,11 +127,28 @@ public:
   uint8_t tick(uint32_t now) {
     if (expire(now))
       return RELEASE;
-    if (phase_ == Phase::PRESET) {
-      if (now - started_ < 200)
-        return 0;
+    const auto elapsed = now - started_;
+    if (phase_ == Phase::PRESET && elapsed >= (keypad_preset_ ? 200u : 1250u)) {
       phase_ = Phase::IDLE;
+      polling_ = !keypad_preset_;
+      started_ = sent_ = now;
       return preset_;
+    }
+    // Retry wake only before driving. A neutral frame during a direction
+    // hold would release the motor. Never replay a memory command.
+    if (((phase_ == Phase::WAIT_HEIGHT && !manual_) ||
+         (phase_ == Phase::PRESET && !keypad_preset_ && elapsed < 1100)) &&
+        now - sent_ >= 500) {
+      sent_ = now;
+      return RELEASE;
+    }
+    if (polling_) {
+      if (elapsed >= 25000)
+        polling_ = false;
+      else if (now - sent_ >= 1000) {
+        sent_ = now;
+        return RELEASE;
+      }
     }
     if (phase_ != Phase::MOVING || now - sent_ < 108)
       return 0;
@@ -154,6 +173,6 @@ private:
       last_key_{0};
   int direction_{0}, observed_{0};
   uint8_t key_{0}, preset_{0};
-  bool manual_{false};
+  bool manual_{false}, keypad_preset_{false}, polling_{false};
 };
 } // namespace esphome::loctekmotion_desk

@@ -2,7 +2,7 @@
 
 Starting with v0.3.0, keep one YAML file for the device in Home Assistant. ESPHome downloads the desk package, translations and external components from the same Git revision at build time. The ESP32 itself does not connect to GitHub. Updates are manual and do not require copying directories between releases.
 
-[Download the latest released template](https://github.com/Orishas/esphome-loctekmotion-desk/releases/latest/download/device-builder.yaml) for ESPHome 2026.11.3 or later. If you already use the public preview of v0.3.0, replace the commit SHA with `desk_version: v0.3.0`. Keep your existing device settings. Versions before v0.3.0 require the migration steps below.
+[Download the latest released template](https://github.com/Orishas/esphome-loctekmotion-desk/releases/latest/download/device-builder.yaml) for ESPHome 2026.11.3 or later. Keep your existing device settings when switching from a preview to a release. Versions before v0.3.0 require the migration steps below.
 
 Device Builder needs outbound HTTPS access to GitHub during a build. No GitHub account or GitHub secrets are required. If you tried the private preview, replace both the `packages` and `external_components` blocks with the public template. Revoke any GitHub access you created solely for that preview. Keep the existing device credentials local.
 
@@ -19,16 +19,18 @@ For offline use, see the [local source installation](installation.md).
 
 ## Later upgrades
 
-Read the release notes and change only `desk_version` to an existing compatible tag. For example, the following settings select the first version with remote package support and a German keypad installation.
+Read the release notes and change only `desk_version` to an existing compatible tag. For example, the following settings select v0.3.1 and a German keypad installation.
 
 ```yaml
 substitutions:
-  desk_version: v0.3.0
+  desk_version: v0.3.1
   desk_variant: passthrough
   desk_language: de
 ```
 
 Edit the existing entries, leaving your other settings intact. Save, validate and install again. Use a release tag or full commit SHA to keep the two Git downloads in sync. A moving branch can change between downloads.
+
+Starting with v0.3.1, the controller requests height updates after each remote preset. If you added a custom `refresh_after_preset` script, remove its button hooks and the script to avoid duplicate requests.
 
 ## Troubleshooting
 
@@ -37,5 +39,6 @@ Edit the existing entries, leaving your other settings intact. Save, validate an
 | Repository unavailable or authentication requested | Check outbound HTTPS access to GitHub and confirm both sources match the public template. |
 | Cannot find the revision or YAML | Confirm the release exists and contains `packages/direct.yaml` and `packages/passthrough.yaml`. Check the spelling of `desk_variant`. |
 | Duplicate component, UART or automation | Remove remaining desk definitions from the old local file. |
+| Target resets after waiting for height | Check for a fresh in-range reading within 1.5 s. A port that only reports height after travel may support presets but cannot reliably control a target. |
 | OTA upload fails | Restore the previous connection and OTA settings. Check the original node name and address. |
 | Need to roll back | Pin the previous compatible tag and reinstall. For versions before v0.3.0, restore the saved local configuration and matching component files. |
