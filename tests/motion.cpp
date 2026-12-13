@@ -188,6 +188,45 @@ int main() {
   }
   assert(!uart_only.active());
 
+  // Idle release is opt-in. Assert enable on demand, keep it through
+  // neutral retries and final preset polling, release on all exit paths.
+  Motion idle;
+  idle.limits(70, 125);
+  idle.set_idle_release(true);
+  assert(idle.screen_released());
+  assert(idle.probe(0) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(500) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.observe(74, 590) == 0 && idle.screen_released());
+  assert(idle.preset(5, 1000) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(1500) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(2000) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(2500) == Motion::RELEASE && idle.screen_released());
+  idle.observe(74, 2510);
+  assert(idle.tick(2710) == 0 && idle.screen_released());
+
+  idle.preset(5, 3000);
+  idle.observe(74, 3590);
+  assert(idle.tick(3789) == 0 && !idle.screen_released());
+  assert(idle.tick(3790) == 5 && !idle.screen_released());
+  assert(idle.probe(3800) == 0 && !idle.screen_released());
+  assert(idle.tick(4790) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(28789) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(28790) == 0 && idle.screen_released());
+
+  idle.preset(9, 30000);
+  idle.observe(114, 30590);
+  assert(idle.stop() == Motion::RELEASE && idle.screen_released());
+  assert(idle.tick(30790) == 0);
+  idle.request(90, 31000);
+  idle.observe(74, 31590);
+  assert(idle.tick(31590) == 1 && !idle.screen_released());
+  assert(idle.observe(90, 32000) == Motion::RELEASE && idle.screen_released());
+  idle.request(90, 33000);
+  assert(idle.observe(130, 33100) == Motion::RELEASE && idle.screen_released());
+  idle.probe(UINT32_MAX - 499);
+  assert(idle.tick(0) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(1000) == Motion::RELEASE && idle.screen_released());
+
   desk.set_screen_retry(true);
   desk.preset(5, 0);
   assert(desk.status(0) == "waiting"sv);

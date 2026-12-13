@@ -12,6 +12,7 @@ The following values describe the supplied ESP32 examples. They identify ESP pin
 | `tx_pin` | GPIO17 | Commands to control box |
 | `rx_pin` | GPIO16 | Height frames from control box |
 | `screen_pin` | GPIO23 | Screen enable, normally held high |
+| `screen_idle_release` | `"false"` | Direct only. Release enable between requests, mutually exclusive with wake retry |
 | `screen_wake_retry` | `"false"` | Optional screen enable recovery for direct connections |
 | `direction_interval_ms` | `"108"` | Target direction frame spacing in ms (80–150, direct package) |
 | `rx_pin_keypad` | GPIO3 | Receive keypad frames in pass-through mode only |

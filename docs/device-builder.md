@@ -34,13 +34,25 @@ Starting with v0.3.1, the controller requests height updates after each remote p
 
 ### Optional wake recovery
 
-With `screen_wake_retry: "false"` (default), direct mode holds the non-inverted screen pin HIGH after setup. Only UART frames request a fresh height. A remote preset needs a valid reply early enough for the 200 ms delay to finish before the 1.5 s deadline. A height seen only after a legacy preset command does not establish that the controller will answer a neutral request.
+With both screen options disabled (default), direct mode holds the non-inverted screen pin HIGH after setup. Only UART frames request a fresh height. A remote preset needs a valid reply early enough for the 200 ms delay to finish before the 1.5 s deadline. A height seen only after a legacy preset command does not establish that the controller will answer a neutral request.
 
 Keep `screen_wake_retry: "false"` unless you have verified the screen enable connection, signal levels and pin assignment. This option is only supported with `desk_variant: direct`. To test a controller that intermittently ignores UART requests, set `screen_wake_retry: "true"` under `substitutions` and reinstall. The controller now owns the screen pin. Remove any local overrides for the former `virtual_screen` switch.
 
 Remove `preset_release` if upgrading from an experimental build. Remote presets now leave screen enable high during dispatch. Keep `direction_interval_ms: "108"` for preset tests. This setting only affects target-height commands. See [controller timing](controller.md) for details.
 
 Start with **Wake display** after the desk has gone idle. Look for an incoming height frame in the UART log. The `desk.wake` log reports line release, restoration, and confirmation timeouts. If confirmation fails, verify the connection before trying motion. Controllers that report height only after a movement command cannot use remote presets with this confirmation requirement. See [wake confirmation](controller.md#wake-confirmation).
+
+### Experimental idle release
+
+For a verified direct, non-inverted enable connection, set these substitutions together.
+
+```yaml
+substitutions:
+  screen_idle_release: "true"
+  screen_wake_retry: "false"
+```
+
+The boot probe runs after 10 seconds. Wait for it to finish and the display to go dark, then press **Wake display** once. Check for `Screen enable restored`, a fresh height frame and `Releasing screen enable` in order. A timeout also releases the pin. A repeated height may appear only in the UART trace. Verify feedback before attempting any movement.
 
 ## Troubleshooting
 

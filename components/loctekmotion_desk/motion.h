@@ -12,7 +12,10 @@ public:
   enum class Phase { IDLE, WAIT_HEIGHT, MOVING, PRESET, PROBE };
   void set_screen_retry(bool enabled) { retry_enabled_ = enabled; }
   void set_direction_interval(uint32_t ms) { interval_ = ms; }
-  bool screen_released() const { return recovering_; }
+  void set_idle_release(bool enabled) { idle_release_ = enabled; }
+  bool screen_released() const {
+    return recovering_ || (idle_release_ && !active() && !polling_);
+  }
   bool waiting() const {
     return phase_ == Phase::WAIT_HEIGHT || phase_ == Phase::PROBE ||
            (phase_ == Phase::PRESET && !keypad_preset_);
@@ -222,6 +225,7 @@ private:
   int direction_{0}, observed_{0};
   uint8_t key_{0}, preset_{0};
   uint32_t confirmed_at_{0}, interval_{108};
+  bool idle_release_{false};
   bool retry_enabled_{false}, recovering_{false}, retried_{false},
       confirmed_{false};
   bool manual_{false}, keypad_preset_{false}, polling_{false};

@@ -13,7 +13,9 @@ public:
   void set_direction_interval(uint32_t ms) {
     motion_.set_direction_interval(ms);
   }
-  void set_screen(InternalGPIOPin *pin, bool retry) {
+  void set_screen(InternalGPIOPin *pin, bool retry, bool idle_release) {
+    idle_release_ = idle_release;
+    motion_.set_idle_release(idle_release);
     screen_ = pin;
     motion_.set_screen_retry(retry);
   }
@@ -25,7 +27,25 @@ public:
   }
   void setup() override;
   void loop() override;
-  void on_shutdown() override { stop(); }
+  void on_shutdown() override {
+    config_mask_ = 0;
+    stop();
+  }
+  void set_config_active(uint8_t mask, bool active) {
+    if (!idle_release_)
+      return;
+    if (active)
+      config_mask_ |= mask;
+    else
+      config_mask_ &= ~mask;
+    send_(0);
+  }
+  void config_press() {
+    if (!idle_release_)
+      return;
+    set_config_active(4, true);
+    set_timeout("config_press", 250, [this]() { set_config_active(4, false); });
+  }
   void stop() { send_(motion_.stop()); }
   void preset(uint8_t code) { begin_request_(motion_.preset(code, millis())); }
   void wake() { begin_request_(motion_.probe(millis())); }
@@ -41,9 +61,11 @@ protected:
   }
   void control(float target) override;
   void send_(uint8_t code);
+  void set_released_(bool release);
+  uint8_t config_mask_{0};
   Motion motion_;
   InternalGPIOPin *screen_{nullptr};
-  bool released_{false};
+  bool released_{false}, idle_release_{false};
   sensor::Sensor *height_{nullptr};
   text_sensor::TextSensor *status_{nullptr};
   uart::UARTDevice keypad_;

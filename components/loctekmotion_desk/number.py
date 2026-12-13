@@ -32,6 +32,17 @@ def validate_limits(config):
         != config[CONF_UNIT_OF_MEASUREMENT]
     ):
         raise cv.Invalid("Height and target must have the same unit")
+    if config["screen_idle_release"]:
+        if config["screen_wake_retry"]:
+            raise cv.Invalid("Choose either idle release or wake retry")
+        if "screen_pin" not in config or CONF_KEYPAD in config:
+            raise cv.Invalid("Idle release requires a direct connection and screen_pin")
+        if config["screen_pin"].get("inverted") or config["screen_pin"]["mode"].get(
+            "open_drain"
+        ):
+            raise cv.Invalid(
+                "Idle release requires a non-inverted push-pull screen pin"
+            )
     if config["screen_wake_retry"] and (
         "screen_pin" not in config or CONF_KEYPAD in config
     ):
@@ -53,6 +64,7 @@ CONFIG_SCHEMA = cv.All(
                 min=80, max=150
             ),
             cv.Optional("screen_pin"): pins.internal_gpio_output_pin_schema,
+            cv.Optional("screen_idle_release", default=False): cv.boolean,
             cv.Optional("screen_wake_retry", default=False): cv.boolean,
             cv.Required(CONF_MIN_VALUE): cv.float_,
             cv.Required(CONF_MAX_VALUE): cv.float_,
@@ -106,8 +118,16 @@ async def to_code(config):
     await cg.register_component(var, config)
     cg.add(var.set_direction_interval(config["direction_interval_ms"]))
     if "screen_pin" in config:
-        pin = await cg.gpio_pin_expression(config["screen_pin"])
-        cg.add(var.set_screen(pin, config["screen_wake_retry"]))
+        pin_config = config["screen_pin"]
+        if config["screen_idle_release"]:
+            # Start as an input so setup never drives a low pulse.
+            pin_config = {**pin_config, "mode": {"input": True, "pulldown": True}}
+        pin = await cg.gpio_pin_expression(pin_config)
+        cg.add(
+            var.set_screen(
+                pin, config["screen_wake_retry"], config["screen_idle_release"]
+            )
+        )
     await uart.register_uart_device(var, config)
     cg.add(var.set_height(await sensor.new_sensor(config[CONF_HEIGHT])))
     cg.add(var.set_motion(await text_sensor.new_text_sensor(config[CONF_MOTION])))
