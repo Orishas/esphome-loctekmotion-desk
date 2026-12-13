@@ -1,6 +1,6 @@
 # Keep this file local. Match the existing node, board, pins and travel limits.
 substitutions:
-  desk_version: v0.3.1
+  desk_version: v0.3.2
   desk_variant: direct  # direct or passthrough
   desk_language: de  # de, en, es, fr, nl
   min_height: "73.5"
@@ -9,6 +9,7 @@ substitutions:
   tx_pin: GPIO17
   rx_pin: GPIO16
   screen_pin: GPIO23
+  screen_wake_retry: "false"  # Optional for verified direct connections
   rx_pin_keypad: GPIO3  # Only used in pass-through mode
 
 packages:

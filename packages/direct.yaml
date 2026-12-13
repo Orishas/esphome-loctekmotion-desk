@@ -8,6 +8,7 @@ substitutions:
   tx_pin: GPIO17 # TXD 2
   rx_pin: GPIO16 # RXD 2
   screen_pin: GPIO23
+  screen_wake_retry: "false"
   # Rename to match your control panel (e.g. "Preset 3" / "Preset 4")
   preset_1_name: ${desk_labels.preset_1}
   preset_1_icon: mdi:numeric-1-box
@@ -21,7 +22,7 @@ substitutions:
 esphome:
   project:
     name: orishas.loctekmotion-desk
-    version: "0.3.1"
+    version: "0.3.2"
   friendly_name: ${device_name}
   comment: ${desk_labels.description}
 
@@ -49,6 +50,8 @@ sensor:
 number:
   - platform: loctekmotion_desk
     id: set_desk_height
+    screen_pin: ${screen_pin}
+    screen_wake_retry: ${screen_wake_retry}
     name: ${desk_labels.target}
     icon: mdi:desk
     mode: slider
@@ -73,16 +76,6 @@ number:
       icon: mdi:arrow-up-down
 
 switch:
-  - platform: gpio
-    name: "Virtual screen" # PIN20
-    id: virtual_screen
-    pin:
-      number: ${screen_pin}
-      mode: OUTPUT
-    restore_mode: ALWAYS_ON
-    entity_category: "config"
-    internal: true
-
   - platform: uart
     name: ${desk_labels.alarm_off}
     id: switch_alarm

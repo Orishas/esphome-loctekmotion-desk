@@ -2,6 +2,7 @@
 
 import esphome.codegen as cg
 import esphome.config_validation as cv
+from esphome import pins
 from esphome.components import number, sensor, text_sensor, uart
 from esphome.const import (
     CONF_HEIGHT,
@@ -31,6 +32,12 @@ def validate_limits(config):
         != config[CONF_UNIT_OF_MEASUREMENT]
     ):
         raise cv.Invalid("Height and target must have the same unit")
+    if config["screen_wake_retry"] and (
+        "screen_pin" not in config or CONF_KEYPAD in config
+    ):
+        raise cv.Invalid(
+            "Screen wake retry requires a direct connection and screen_pin"
+        )
     return config
 
 
@@ -42,6 +49,8 @@ CONFIG_SCHEMA = cv.All(
     .extend(uart.UART_DEVICE_SCHEMA)
     .extend(
         {
+            cv.Optional("screen_pin"): pins.internal_gpio_output_pin_schema,
+            cv.Optional("screen_wake_retry", default=False): cv.boolean,
             cv.Required(CONF_MIN_VALUE): cv.float_,
             cv.Required(CONF_MAX_VALUE): cv.float_,
             cv.Optional(CONF_KEYPAD): cv.use_id(uart.UARTComponent),
@@ -92,6 +101,9 @@ async def to_code(config):
         step=0.1,
     )
     await cg.register_component(var, config)
+    if "screen_pin" in config:
+        pin = await cg.gpio_pin_expression(config["screen_pin"])
+        cg.add(var.set_screen(pin, config["screen_wake_retry"]))
     await uart.register_uart_device(var, config)
     cg.add(var.set_height(await sensor.new_sensor(config[CONF_HEIGHT])))
     cg.add(var.set_motion(await text_sensor.new_text_sensor(config[CONF_MOTION])))

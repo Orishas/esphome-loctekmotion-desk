@@ -19,11 +19,11 @@ For offline use, see the [local source installation](installation.md).
 
 ## Later upgrades
 
-Read the release notes and change only `desk_version` to an existing compatible tag. For example, the following settings select v0.3.1 and a German keypad installation.
+Read the release notes and change only `desk_version` to an existing compatible tag. For example, the following settings select v0.3.2 and a German keypad installation.
 
 ```yaml
 substitutions:
-  desk_version: v0.3.1
+  desk_version: v0.3.2
   desk_variant: passthrough
   desk_language: de
 ```
@@ -32,6 +32,12 @@ Edit the existing entries, leaving your other settings intact. Save, validate an
 
 Starting with v0.3.1, the controller requests height updates after each remote preset. If you added a custom `refresh_after_preset` script, remove its button hooks and the script to avoid duplicate requests.
 
+### Optional wake recovery
+
+Keep `screen_wake_retry: "false"` unless you have verified the screen enable connection, signal levels and pin assignment. This option is only supported with `desk_variant: direct`. To test a controller that intermittently ignores UART requests, set `screen_wake_retry: "true"` under `substitutions` and reinstall. The controller now owns the screen pin. Remove any local overrides for the former `virtual_screen` switch.
+
+Start with **Wake display** after the desk has gone idle. Look for an incoming height frame in the UART log. The `desk.wake` log reports line release, restoration, and confirmation timeouts. If confirmation fails, verify the connection before trying motion. Controllers that report height only after a movement command cannot use remote presets with this confirmation requirement. See [wake confirmation](controller.md#wake-confirmation).
+
 ## Troubleshooting
 
 | Symptom | Check |
@@ -39,6 +45,6 @@ Starting with v0.3.1, the controller requests height updates after each remote p
 | Repository unavailable or authentication requested | Check outbound HTTPS access to GitHub and confirm both sources match the public template. |
 | Cannot find the revision or YAML | Confirm the release exists and contains `packages/direct.yaml` and `packages/passthrough.yaml`. Check the spelling of `desk_variant`. |
 | Duplicate component, UART or automation | Remove remaining desk definitions from the old local file. |
-| Target resets after waiting for height | Check for a fresh in-range reading within 1.5 s. A port that only reports height after travel may support presets but cannot reliably control a target. |
+| Target resets after waiting for height | Check for a fresh in-range reading within 1.5 s (2.15 s with recovery). A port that only reports height after travel may support presets but cannot reliably control a target. |
 | OTA upload fails | Restore the previous connection and OTA settings. Check the original node name and address. |
 | Need to roll back | Pin the previous compatible tag and reinstall. For versions before v0.3.0, restore the saved local configuration and matching component files. |

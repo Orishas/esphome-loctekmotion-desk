@@ -11,7 +11,8 @@ The following values describe the supplied ESP32 examples. They identify ESP pin
 | Board | `esp32dev` | ESP32 with ESP-IDF |
 | `tx_pin` | GPIO17 | Commands to control box |
 | `rx_pin` | GPIO16 | Height frames from control box |
-| `screen_pin` | GPIO23 | Screen enable, held high |
+| `screen_pin` | GPIO23 | Screen enable, normally held high |
+| `screen_wake_retry` | `"false"` | Optional screen enable recovery for direct connections |
 | `rx_pin_keypad` | GPIO3 | Receive keypad frames in pass-through mode only |
 
 Both serial links use 9600 baud, 8 data bits, no parity and one stop bit. The pass-through example disables serial logging because GPIO3 is shared with UART0. Check for conflicts with the USB serial adapter on your board.

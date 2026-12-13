@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 (unreleased)
+
+- Require a new valid height before dispatching a remote preset. A silent controller now times out without a movement command.
+- Add optional screen enable recovery for direct connections. See the [upgrade and test instructions](docs/device-builder.md#optional-wake-recovery).
+- Move screen pin management into the desk component. Preserve physical keypad timing and travel watchdogs.
+
 ## 0.3.1 (unreleased)
 
 - Retry neutral wake requests while waiting for a fresh height. Keep the existing movement deadlines and reject stale readings.

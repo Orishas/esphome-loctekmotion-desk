@@ -107,6 +107,7 @@ int main() {
   assert(desk.tick(2505) == Motion::RELEASE);
   assert(desk.tick(3010) == Motion::RELEASE);
   assert(desk.tick(3249) == 0);
+  desk.observe(80, 3249);
   assert(desk.tick(3250) == 5);
   assert(desk.tick(3251) == 0);
   assert(desk.tick(4250) == Motion::RELEASE);
@@ -115,6 +116,7 @@ int main() {
   assert(desk.tick(28250) == 0);
 
   desk.preset(9, 30000);
+  desk.observe(80, 31249);
   assert(desk.tick(31250) == 9);
   desk.request(95, 32000);
   desk.observe(80, 32020);
@@ -138,6 +140,7 @@ int main() {
   assert(desk.tick(3500) == Motion::RELEASE); // Stale command
   assert(desk.tick(3600) == 0);
   desk.preset(5, 4000);
+  desk.observe(80, 5249);
   assert(desk.tick(5250) == 5);
   desk.stop();
   assert(desk.tick(6250) == 0);
@@ -145,4 +148,66 @@ int main() {
   desk.stop();
   desk.observe(80, 2350);
   assert(desk.tick(2350) == 0);
+
+  // Remote presets require a fresh in-range height, even with cached data.
+  desk.preset(5, 8000);
+  assert(desk.tick(9250) != 5);
+  assert(desk.tick(9500) == Motion::RELEASE);
+  assert(!desk.active());
+  desk.observe(85, 9550);
+  assert(desk.tick(9600) == 0);
+
+  desk.set_screen_retry(true);
+  desk.preset(5, 0);
+  assert(desk.status(0) == "waiting"sv);
+  assert(desk.tick(499) == 0 && !desk.screen_released());
+  assert(desk.tick(500) == 0 && desk.screen_released());
+  desk.observe(85, 600); // No confirmation while the pin is released.
+  assert(desk.tick(649) == 0 && desk.screen_released());
+  assert(desk.tick(650) == Motion::RELEASE && !desk.screen_released());
+  assert(desk.tick(1150) == Motion::RELEASE);
+  assert(desk.tick(1650) == Motion::RELEASE);
+  assert(desk.tick(1900) == 0);
+  desk.observe(85, 1950);
+  assert(desk.tick(1950) == 5);
+  assert(desk.tick(2000) == 0);
+  desk.stop();
+
+  // No response, late response, stale response, out of range.
+  desk.preset(9, 0);
+  desk.tick(500);
+  desk.tick(650);
+  assert(desk.tick(2150) == Motion::RELEASE && !desk.active());
+  desk.observe(85, 2151);
+  assert(desk.tick(2152) == 0);
+  desk.preset(9, 0);
+  desk.observe(85, 50);
+  assert(desk.tick(500) == Motion::RELEASE && !desk.screen_released());
+  assert(desk.tick(1250) != 9);
+  assert(desk.observe(126, 1300) == Motion::RELEASE && !desk.active());
+
+  // Stop and replacement restore the output without replaying the old request.
+  desk.preset(3, 0);
+  desk.tick(500);
+  assert(desk.stop() == Motion::RELEASE && !desk.screen_released());
+  desk.observe(80, 1200);
+  assert(desk.tick(1900) == 0);
+  desk.preset(4, 0);
+  desk.tick(500);
+  desk.request(95, 550);
+  assert(!desk.screen_released());
+  desk.tick(1050);
+  assert(desk.screen_released());
+  desk.tick(1200);
+  desk.observe(80, 2300);
+  assert(desk.tick(2300) == 1);
+  assert(desk.tick(3300) == Motion::RELEASE);
+
+  // The diagnostic probe can never dispatch movement, including across wrap.
+  assert(desk.probe(UINT32_MAX - 200) == Motion::RELEASE);
+  desk.tick(299);
+  assert(desk.screen_released());
+  assert(desk.tick(449) == Motion::RELEASE);
+  assert(desk.observe(80, 500) == 0 && !desk.active());
+  assert(desk.tick(1699) == 0);
 }

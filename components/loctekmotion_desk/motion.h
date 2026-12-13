@@ -9,7 +9,21 @@ namespace esphome::loctekmotion_desk {
 class Motion {
 public:
   static constexpr uint8_t RELEASE = 8;
-  enum class Phase { IDLE, WAIT_HEIGHT, MOVING, PRESET };
+  enum class Phase { IDLE, WAIT_HEIGHT, MOVING, PRESET, PROBE };
+  void set_screen_retry(bool enabled) { retry_enabled_ = enabled; }
+  bool screen_released() const { return recovering_; }
+  bool waiting() const {
+    return phase_ == Phase::WAIT_HEIGHT || phase_ == Phase::PROBE ||
+           (phase_ == Phase::PRESET && !keypad_preset_);
+  }
+  uint8_t probe(uint32_t now) {
+    if (active() || polling_)
+      return 0;
+    stop();
+    phase_ = Phase::PROBE;
+    started_ = sent_ = now;
+    return RELEASE;
+  }
   void limits(float low, float high) {
     low_ = low;
     high_ = high;
@@ -26,6 +40,7 @@ public:
     direction_ = 0;
     manual_ = false;
     polling_ = false;
+    recovering_ = retried_ = confirmed_ = false;
     return RELEASE;
   }
 
@@ -81,7 +96,7 @@ public:
     if (!in_range(x)) {
       position_ = NAN;
       observed_ = 0;
-      return targeting() ? stop() : 0;
+      return targeting() || waiting() ? stop() : 0;
     }
     if (in_range(position_) && x != position_ && now - sample_ < 1500) {
       observed_ = x > position_ ? 1 : -1;
@@ -89,10 +104,21 @@ public:
     }
     position_ = x;
     sample_ = now;
+    if (waiting()) {
+      if (expire(now))
+        return RELEASE;
+      if (recovering_)
+        return 0;
+      if (phase_ == Phase::PROBE) {
+        stop();
+        return 0;
+      }
+      confirmed_ = true;
+    }
     if (!targeting())
       return 0;
     if (phase_ == Phase::WAIT_HEIGHT) {
-      if (now - started_ >= 1500 || std::fabs(x - target_) < 0.05f ||
+      if (std::fabs(x - target_) < 0.05f ||
           (manual_ && ((key_ == 1 && x >= high_) || (key_ == 2 && x <= low_))))
         return stop();
       direction_ = x < target_ ? 1 : -1;
@@ -121,14 +147,33 @@ public:
       return stop();
     if (phase_ == Phase::MOVING)
       return now - sample_ >= 1000 || now - progress_ >= 2000 ? stop() : 0;
-    return now - started_ >= 1500 ? stop() : 0;
+    return now - started_ >= (retried_ ? 2150u : 1500u) ? stop() : 0;
   }
 
   uint8_t tick(uint32_t now) {
     if (expire(now))
       return RELEASE;
     const auto elapsed = now - started_;
-    if (phase_ == Phase::PRESET && elapsed >= (keypad_preset_ ? 200u : 1250u)) {
+    // Give the controller one chance to answer before releasing the enable
+    // line. Do not drive low against a second handset sharing the line.
+    if (waiting() && !manual_ && retry_enabled_ && !confirmed_) {
+      if (!retried_ && elapsed >= 500 && elapsed < 750) {
+        recovering_ = retried_ = true;
+        sent_ = now;
+        return 0;
+      }
+      if (recovering_) {
+        if (now - sent_ < 150)
+          return 0;
+        recovering_ = false;
+        sent_ = now;
+        return RELEASE;
+      }
+    }
+    if (phase_ == Phase::PRESET &&
+        (keypad_preset_ ? elapsed >= 200
+                        : (confirmed_ && now - sample_ < 1000 &&
+                           elapsed >= (retried_ ? 1900u : 1250u)))) {
       phase_ = Phase::IDLE;
       polling_ = !keypad_preset_;
       started_ = sent_ = now;
@@ -136,9 +181,7 @@ public:
     }
     // Retry wake only before driving. A neutral frame during a direction
     // hold would release the motor. Never replay a memory command.
-    if (((phase_ == Phase::WAIT_HEIGHT && !manual_) ||
-         (phase_ == Phase::PRESET && !keypad_preset_ && elapsed < 1100)) &&
-        now - sent_ >= 500) {
+    if (waiting() && !manual_ && now - sent_ >= 500) {
       sent_ = now;
       return RELEASE;
     }
@@ -157,7 +200,7 @@ public:
   }
 
   const char *status(uint32_t now) const {
-    if (phase_ == Phase::WAIT_HEIGHT)
+    if (waiting())
       return "waiting";
     if (observed_ && now - changed_ < 800)
       return observed_ > 0 ? "up" : "down";
@@ -173,6 +216,8 @@ private:
       last_key_{0};
   int direction_{0}, observed_{0};
   uint8_t key_{0}, preset_{0};
+  bool retry_enabled_{false}, recovering_{false}, retried_{false},
+      confirmed_{false};
   bool manual_{false}, keypad_preset_{false}, polling_{false};
 };
 } // namespace esphome::loctekmotion_desk

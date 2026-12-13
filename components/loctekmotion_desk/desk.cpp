@@ -1,10 +1,26 @@
 #include "desk.h"
+#include "esphome/core/log.h"
 namespace esphome::loctekmotion_desk {
 void Desk::setup() {
+  if (screen_) {
+    screen_->setup();
+    screen_->digital_write(true);
+  }
   motion_.limits(traits.get_min_value(), traits.get_max_value());
 }
 
 void Desk::send_(uint8_t code) {
+  if (screen_ && released_ != motion_.screen_released()) {
+    released_ = motion_.screen_released();
+    if (released_) {
+      screen_->pin_mode(gpio::FLAG_INPUT | gpio::FLAG_PULLDOWN);
+      ESP_LOGD("desk.wake", "Releasing screen enable");
+    } else {
+      screen_->pin_mode(gpio::FLAG_OUTPUT);
+      screen_->digital_write(true);
+      ESP_LOGD("desk.wake", "Screen enable restored");
+    }
+  }
   if (!code || code > 9)
     return;
   const uint16_t buttons = code == Motion::RELEASE ? 0 : 1u << (code - 1);
@@ -17,14 +33,18 @@ void Desk::send_(uint8_t code) {
 }
 
 void Desk::control(float target) {
-  send_(motion_.request(target, millis()));
+  begin_request_(motion_.request(target, millis()));
   if (motion_.targeting())
     publish_state(target);
 }
 
 void Desk::loop() {
   const uint32_t now = millis();
-  send_(motion_.expire(now));
+  const bool waiting = motion_.waiting();
+  const auto expired = motion_.expire(now);
+  if (waiting && expired)
+    ESP_LOGW("desk.wake", "Height confirmation timed out");
+  send_(expired);
   loctekmotion_protocol::read_frames(
       *this, desk_frames_,
       [this, now](uint8_t type, const uint8_t *data, unsigned size) {
