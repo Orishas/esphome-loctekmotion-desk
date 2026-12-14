@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.3.3 (unreleased)
+## [0.3.3](https://github.com/Orishas/esphome-loctekmotion-desk/releases/tag/v0.3.3) (2026-12-14)
 
 - Remove the Child lock and Disable alarm switches and the Alarm button from both ESPHome packages. The physical keypad is unchanged.
 
-## 0.3.2 (unreleased)
+## [0.3.2](https://github.com/Orishas/esphome-loctekmotion-desk/releases/tag/v0.3.2) (2026-12-14)
 
 - Keep motion status stable between preset height reports and document [CB38M2J field results](docs/installation.md#cb38m2j-field-test).
 - Add optional direct-mode idle release to assert screen enable only during communication. In this mode, remote presets require at least 1,250 ms of enable time and fresh height feedback.
