@@ -63,12 +63,16 @@ public:
     stop();
     if (code == 3 || code == 4 || code == 5 || code == 9) {
       preset_ = code;
+      enabled_at_ = now;
       keypad_preset_ = keypad;
       phase_ = Phase::PRESET;
       started_ = sent_ = now;
     }
     return RELEASE;
   }
+
+  // Pin setup may lag the request. Keep the expiry tied to started_.
+  void screen_enabled(uint32_t now) { enabled_at_ = now; }
 
   uint8_t key(uint8_t code, uint32_t now) {
     last_key_ = now;
@@ -177,10 +181,11 @@ public:
         return RELEASE;
       }
     }
-    // Settle from the first valid reply. More samples only refresh position.
+    // Height can arrive before the controller accepts a memory command.
+    const bool ready = !idle_release_ || now - enabled_at_ >= 1250;
     if (phase_ == Phase::PRESET &&
         (keypad_preset_ ? elapsed >= 200
-                        : confirmed_ && now - confirmed_at_ >= 200 &&
+                        : ready && confirmed_ && now - confirmed_at_ >= 200 &&
                               now - sample_ < 1000)) {
       phase_ = Phase::IDLE;
       polling_ = !keypad_preset_;
@@ -224,7 +229,7 @@ private:
       last_key_{0};
   int direction_{0}, observed_{0};
   uint8_t key_{0}, preset_{0};
-  uint32_t confirmed_at_{0}, interval_{108};
+  uint32_t enabled_at_{0}, confirmed_at_{0}, interval_{108};
   bool idle_release_{false};
   bool retry_enabled_{false}, recovering_{false}, retried_{false},
       confirmed_{false};

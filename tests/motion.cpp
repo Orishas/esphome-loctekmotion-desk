@@ -204,19 +204,50 @@ int main() {
   idle.observe(74, 2510);
   assert(idle.tick(2710) == 0 && idle.screen_released());
 
+  // The desk reported 74 cm at 608 ms but ignored a preset at 791 ms.
   idle.preset(5, 3000);
-  idle.observe(74, 3590);
-  assert(idle.tick(3789) == 0 && !idle.screen_released());
-  assert(idle.tick(3790) == 5 && !idle.screen_released());
-  assert(idle.probe(3800) == 0 && !idle.screen_released());
-  assert(idle.tick(4790) == Motion::RELEASE && !idle.screen_released());
-  assert(idle.tick(28789) == Motion::RELEASE && !idle.screen_released());
-  assert(idle.tick(28790) == 0 && idle.screen_released());
+  assert(idle.tick(3500) == Motion::RELEASE && !idle.screen_released());
+  idle.observe(74, 3608);
+  for (uint32_t t = 3608; t < 4250; ++t)
+    assert(idle.tick(t) == 0 && !idle.screen_released());
+  assert(idle.tick(4250) == 5 && !idle.screen_released());
+  assert(idle.tick(4251) == 0);
+  assert(idle.probe(4260) == 0 && !idle.screen_released());
+  assert(idle.tick(5250) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(29249) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(29250) == 0 && idle.screen_released());
+
+  // A stale sample cannot authorize dispatch. Late feedback still needs
+  // 200 ms to settle and must fit inside the original request deadline.
+  idle.preset(9, 0);
+  idle.observe(114, 250);
+  assert(idle.tick(1250) == 0);
+  assert(idle.tick(1500) == Motion::RELEASE && idle.screen_released());
+  idle.preset(9, 0);
+  idle.observe(114, 1274);
+  assert(idle.tick(1473) == 0);
+  assert(idle.tick(1474) == 9);
+  idle.preset(5, 0);
+  idle.observe(74, 1300);
+  assert(idle.tick(1500) == Motion::RELEASE && idle.screen_released());
+
+  // Count from actual assertion across rollover. A replacement when
+  // already enabled must still wait from its own request.
+  idle.preset(5, UINT32_MAX - 509);
+  idle.screen_enabled(UINT32_MAX - 499);
+  idle.observe(74, 108);
+  assert(idle.tick(749) == 0);
+  assert(idle.tick(750) == 5);
+  idle.preset(9, 800);
+  idle.observe(114, 1400);
+  assert(idle.tick(2049) == 0);
+  assert(idle.tick(2050) == 9);
+  idle.stop();
 
   idle.preset(9, 30000);
   idle.observe(114, 30590);
   assert(idle.stop() == Motion::RELEASE && idle.screen_released());
-  assert(idle.tick(30790) == 0);
+  assert(idle.tick(31250) == 0);
   idle.request(90, 31000);
   idle.observe(74, 31590);
   assert(idle.tick(31590) == 1 && !idle.screen_released());

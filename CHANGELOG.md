@@ -2,7 +2,7 @@
 
 ## 0.3.2 (unreleased)
 
-- Add optional direct-mode idle release to assert screen enable only during communication.
+- Add optional direct-mode idle release to assert screen enable only during communication. In this mode, remote presets require at least 1,250 ms of enable time and fresh height feedback.
 - Wait 200 ms after the first valid height, suppress further wake retries and keep screen enable high when sending a preset.
 - Add configurable target frame spacing (default 108 ms).
 - Require a new valid height before dispatching a remote preset. A silent controller now times out without a movement command.

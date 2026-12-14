@@ -27,6 +27,7 @@ void Desk::set_released_(bool release) {
     screen_->digital_write(true);
     screen_->pin_mode(gpio::FLAG_OUTPUT);
     screen_->digital_write(true);
+    motion_.screen_enabled(millis());
     ESP_LOGD("desk.wake", "Screen enable restored");
   }
 }

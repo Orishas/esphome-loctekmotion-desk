@@ -52,6 +52,8 @@ substitutions:
   screen_wake_retry: "false"
 ```
 
+The 1,250 ms minimum applies only to remote presets in this mode. Keep both substitutions as shown above. No extra Home Assistant delay is needed.
+
 The boot probe runs after 10 seconds. Wait for it to finish and the display to go dark, then press **Wake display** once. Check for `Screen enable restored`, a fresh height frame and `Releasing screen enable` in order. A timeout also releases the pin. A repeated height may appear only in the UART trace. Verify feedback before attempting any movement.
 
 ## Troubleshooting
