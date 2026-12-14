@@ -1,6 +1,6 @@
 # Keep this file local. Match the existing node, board, pins and travel limits.
 substitutions:
-  desk_version: v0.3.2
+  desk_version: v0.3.3
   desk_variant: direct  # direct or passthrough
   desk_language: de  # de, en, es, fr, nl
   min_height: "73.5"

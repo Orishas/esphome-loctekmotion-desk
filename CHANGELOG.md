@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3 (unreleased)
+
+- Wait for fresh height feedback before holding M for six seconds. Keep screen enable asserted through the hold and release explicitly. [Child lock testing](docs/home-assistant.md) still requires confirmation on the CB38M2J.
+
 ## 0.3.2 (unreleased)
 
 - Keep motion status stable between preset height reports and document [CB38M2J field results](docs/installation.md#cb38m2j-field-test).

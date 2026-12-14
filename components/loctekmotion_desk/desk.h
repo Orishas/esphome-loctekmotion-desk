@@ -46,6 +46,15 @@ public:
     set_config_active(4, true);
     set_timeout("config_press", 250, [this]() { set_config_active(4, false); });
   }
+  bool lock_active() const { return motion_.lock_active(); }
+  void child_lock() {
+    if (!config_mask_)
+      begin_request_(motion_.child_lock(millis()));
+  }
+  void cancel_child_lock() {
+    if (lock_active())
+      stop();
+  }
   void stop() { send_(motion_.stop()); }
   void preset(uint8_t code) { begin_request_(motion_.preset(code, millis())); }
   void wake() { begin_request_(motion_.probe(millis())); }

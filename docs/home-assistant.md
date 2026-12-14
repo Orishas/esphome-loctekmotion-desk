@@ -39,7 +39,11 @@ To add another language, copy [en.yaml](../packages/languages/en.yaml) into the 
 
 The motion sensor reports **Unknown**, **Waiting for height**, **Starting**, **Moving up**, **Moving down** or **Idle**. Idle means no recent movement was detected. It is not proof that the motor has stopped.
 
-**Wake display** requests a reading when idle. **Save** and **Alarm** send the corresponding keypad commands. **Child lock** and **Disable alarm** simulate timed button holds and turn themselves off after five and three seconds. Their switch states do not confirm the physical lock or alarm state.
+**Wake display** requests a reading when idle. **Save** and **Alarm** send the corresponding keypad commands. **Disable alarm** simulates a three-second hold. Its switch state does not confirm the alarm state.
+
+**Child lock** requests a toggle. The switch is on only while the ESP waits for height feedback or holds M for six seconds. Turning it off or pressing **Stop** cancels the request. The desk may already have toggled by then. Check the physical handset before retrying. The switch does not report whether the desk is locked or prevent remote motion commands.
+
+For the CB38M2J test, wait until the desk is idle and at least 25 seconds have elapsed since the last preset. Start with the handset unlocked. Press **Child lock** once and check the handset for its usual lock indication. Record the display and logs without requesting movement. The result on this controller is unverified.
 
 ## Migrating from a cover
 

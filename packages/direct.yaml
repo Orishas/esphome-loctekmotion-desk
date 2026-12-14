@@ -24,7 +24,7 @@ substitutions:
 esphome:
   project:
     name: orishas.loctekmotion-desk
-    version: "0.3.2"
+    version: "0.3.3"
   friendly_name: ${device_name}
   comment: ${desk_labels.description}
 
@@ -96,20 +96,20 @@ switch:
       - switch.turn_off: switch_alarm
     entity_category: "config"
 
-  - platform: uart
+  - platform: template
     name: ${desk_labels.child_lock}
     id: switch_child_lock
     icon: mdi:account-lock
-    data: [0x9b, 0x06, 0x02, 0x20, 0x00, 0xac, 0xb8, 0x9d]
-    uart_id: desk_uart
-    send_every: 108ms
-    on_turn_off:
-      - lambda: id(set_desk_height).set_config_active(2, false);
-    on_turn_on:
-      - lambda: id(set_desk_height).set_config_active(2, true);
-      - lambda: id(set_desk_height).stop();
-      - delay: 5000ms
-      - switch.turn_off: switch_child_lock
+    restore_mode: ALWAYS_OFF
+    lambda: return id(set_desk_height).lock_active();
+    turn_on_action:
+      - if:
+          condition:
+            switch.is_off: switch_alarm
+          then:
+            - lambda: id(set_desk_height).child_lock();
+    turn_off_action:
+      - lambda: id(set_desk_height).cancel_child_lock();
     entity_category: "config"
 
 button:
@@ -155,7 +155,9 @@ button:
     icon: mdi:alpha-m-box
     entity_category: "config"
     on_press:
-      - lambda: id(set_desk_height).config_press();
+      - lambda: |-
+          id(set_desk_height).cancel_child_lock();
+          id(set_desk_height).config_press();
       - uart.write:
           id: desk_uart
           data: [0x9b, 0x06, 0x02, 0x20, 0x00, 0xac, 0xb8, 0x9d]
@@ -173,7 +175,9 @@ button:
     id: button_alarm
     icon: mdi:alarm
     on_press:
-      - lambda: id(set_desk_height).config_press();
+      - lambda: |-
+          id(set_desk_height).cancel_child_lock();
+          id(set_desk_height).config_press();
       - uart.write:
           id: desk_uart
           data: [0x9b, 0x06, 0x02, 0x40, 0x00, 0xAC, 0x90, 0x9d]
