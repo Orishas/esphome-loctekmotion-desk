@@ -2,6 +2,7 @@
 
 ## 0.3.2 (unreleased)
 
+- Keep motion status stable between preset height reports and document [CB38M2J field results](docs/installation.md#cb38m2j-field-test).
 - Add optional direct-mode idle release to assert screen enable only during communication. In this mode, remote presets require at least 1,250 ms of enable time and fresh height feedback.
 - Wait 200 ms after the first valid height, suppress further wake retries and keep screen enable high when sending a preset.
 - Add configurable target frame spacing (default 108 ms).

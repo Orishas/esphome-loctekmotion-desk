@@ -20,6 +20,8 @@ The [frame decoder](../components/loctekmotion_protocol/frame.h) checks start an
 | Keypad preset | Keep the 200 ms delay for physical keys. |
 | After a Home Assistant preset | Request height about once per second for up to 25 s. Stop or a new movement request cancels polling. Never poll during a held direction command. |
 
+During preset polling, the status retains the last observed direction for up to 1.5 s after a height change to bridge gaps between readings. Outside polling it uses 800 ms. This affects the displayed estimate only. Travel timeouts are independent.
+
 Once dispatched, a stored preset runs on the control box. The ESP cannot guarantee interruption or enforce its target-move limits during that operation. The configured limits also do not constrain an independent physical controller.
 
 ## Wake confirmation

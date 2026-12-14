@@ -215,7 +215,8 @@ public:
   const char *status(uint32_t now) const {
     if (waiting())
       return "waiting";
-    if (observed_ && now - changed_ < 800)
+    // Preset feedback arrives about once per second, with UART jitter.
+    if (observed_ && now - changed_ < (polling_ ? 1500u : 800u))
       return observed_ > 0 ? "up" : "down";
     if (phase_ == Phase::MOVING)
       return "starting";

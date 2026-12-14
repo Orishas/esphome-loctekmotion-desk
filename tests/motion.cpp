@@ -258,6 +258,22 @@ int main() {
   assert(idle.tick(0) == Motion::RELEASE && !idle.screen_released());
   assert(idle.tick(1000) == Motion::RELEASE && idle.screen_released());
 
+  // A 1.207 s gap between reports occurred during normal preset travel.
+  for (bool up : {true, false}) {
+    Motion preset;
+    preset.limits(70, 125);
+    preset.set_idle_release(true);
+    preset.preset(up ? 5 : 9, 0);
+    preset.observe(90, 600);
+    assert(preset.tick(1250) == (up ? 5 : 9));
+    preset.observe(90, 1450);
+    preset.observe(up ? 93 : 87, 2450);
+    assert(preset.status(3656) == (up ? "up"sv : "down"sv));
+    preset.observe(up ? 96 : 84, 3657);
+    assert(preset.status(5156) == (up ? "up"sv : "down"sv));
+    assert(preset.status(5157) == "idle"sv);
+  }
+
   desk.set_screen_retry(true);
   desk.preset(5, 0);
   assert(desk.status(0) == "waiting"sv);
