@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3 (unreleased)
+
+- Remove the Child lock and Disable alarm switches and the Alarm button from both ESPHome packages. The physical keypad is unchanged.
+
 ## 0.3.2 (unreleased)
 
 - Keep motion status stable between preset height reports and document [CB38M2J field results](docs/installation.md#cb38m2j-field-test).

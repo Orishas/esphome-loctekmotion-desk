@@ -102,3 +102,12 @@ def check_remote(root: Path, source: Path, board: str, settings: dict) -> None:
                 "name: Target height" if language == "en" else "name: Zielhöhe"
             ) in output
             assert ("baud_rate: 0" in output) == (variant == "passthrough")
+            for removed in ("switch_child_lock", "switch_alarm", "button_alarm"):
+                assert f"id: {removed}" not in output, removed
+            for retained in (
+                "button_m",
+                "button_wake_screen",
+                "button_stand",
+                "button_sit",
+            ):
+                assert f"id: {retained}" in output, retained

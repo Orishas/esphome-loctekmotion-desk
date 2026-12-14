@@ -24,7 +24,7 @@ substitutions:
 esphome:
   project:
     name: orishas.loctekmotion-desk
-    version: "0.3.2"
+    version: "0.3.3"
   friendly_name: ${device_name}
   comment: ${desk_labels.description}
 
@@ -79,47 +79,12 @@ number:
             - "idle -> ${desk_labels.idle}"
       icon: mdi:arrow-up-down
 
-switch:
-  - platform: uart
-    name: ${desk_labels.alarm_off}
-    id: switch_alarm
-    icon: mdi:alarm
-    data: [0x9b, 0x06, 0x02, 0x40, 0x00, 0xAC, 0x90, 0x9d]
-    uart_id: desk_uart
-    send_every: 108ms
-    on_turn_off:
-      - lambda: id(set_desk_height).set_config_active(1, false);
-    on_turn_on:
-      - lambda: id(set_desk_height).set_config_active(1, true);
-      - lambda: id(set_desk_height).stop();
-      - delay: 3000ms
-      - switch.turn_off: switch_alarm
-    entity_category: "config"
-
-  - platform: uart
-    name: ${desk_labels.child_lock}
-    id: switch_child_lock
-    icon: mdi:account-lock
-    data: [0x9b, 0x06, 0x02, 0x20, 0x00, 0xac, 0xb8, 0x9d]
-    uart_id: desk_uart
-    send_every: 108ms
-    on_turn_off:
-      - lambda: id(set_desk_height).set_config_active(2, false);
-    on_turn_on:
-      - lambda: id(set_desk_height).set_config_active(2, true);
-      - lambda: id(set_desk_height).stop();
-      - delay: 5000ms
-      - switch.turn_off: switch_child_lock
-    entity_category: "config"
-
 button:
   - platform: template
     name: ${desk_labels.stop}
     icon: mdi:stop-circle
     on_press:
       - lambda: id(set_desk_height).stop();
-      - switch.turn_off: switch_child_lock
-      - switch.turn_off: switch_alarm
 
   - platform: template
     name: ${preset_1_name}
@@ -167,16 +132,6 @@ button:
     entity_category: "config"
     on_press:
       - lambda: id(set_desk_height).wake();
-
-  - platform: template
-    name: ${desk_labels.alarm}
-    id: button_alarm
-    icon: mdi:alarm
-    on_press:
-      - lambda: id(set_desk_height).config_press();
-      - uart.write:
-          id: desk_uart
-          data: [0x9b, 0x06, 0x02, 0x40, 0x00, 0xAC, 0x90, 0x9d]
 
   - platform: restart
     name: ${desk_labels.restart}

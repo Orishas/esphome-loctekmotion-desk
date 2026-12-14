@@ -39,7 +39,11 @@ To add another language, copy [en.yaml](../packages/languages/en.yaml) into the 
 
 The motion sensor reports **Unknown**, **Waiting for height**, **Starting**, **Moving up**, **Moving down** or **Idle**. Idle means no recent movement was detected. It is not proof that the motor has stopped.
 
-**Wake display** requests a reading when idle. **Save** and **Alarm** send the corresponding keypad commands. **Child lock** and **Disable alarm** simulate timed button holds and turn themselves off after five and three seconds. Their switch states do not confirm the physical lock or alarm state.
+**Wake display** requests a reading when idle. **Save** sends a single M press.
+
+## Upgrading to 0.3.3
+
+The firmware no longer exposes **Child lock**, **Alarm** or **Disable alarm**. Check any dashboards, scripts and automations that referenced these controls. The physical handset remains unchanged. The ESP does not track the handset lock or block remote movements when the handset displays `LOC`.
 
 ## Migrating from a cover
 
