@@ -24,15 +24,11 @@ During preset polling, the status retains the last observed direction for up to 
 
 Once dispatched, a stored preset runs on the control box. The ESP cannot guarantee interruption or enforce its target-move limits during that operation. The configured limits also do not constrain an independent physical controller.
 
-## Child lock request
-
-The ESP ignores a new toggle during an active request or preset polling. After a fresh in-range height, it waits 200 ms and requires a sample less than one second old. A timeout ends the request without sending M. Once the first M frame goes out, the ESP keeps enable asserted, repeats M at intervals of at least 108 ms and sends a neutral release after six seconds. A new target or preset supersedes the hold. No lock state is inferred from height replies.
-
 ## Wake confirmation
 
 Remote requests discard buffered UART bytes and partial frames. An acknowledgement or heartbeat alone cannot confirm height. Without confirmation the request expires after 1.5 s. A late reply cannot start a cancelled or expired move. **Wake display** uses the same checks without requesting motion. It runs once at boot and ignores presses during a pending operation or post-preset polling.
 
-With `screen_idle_release: "true"`, the direct controller starts with enable configured as an input with a weak pull-down. Another device can still hold it high. Before a request the ESP asserts HIGH and keeps it high through neutral retries. It releases the pin after probe completion, cancellation, timeout, target completion or the 25 s preset polling window. The final outgoing frame drains first. Configuration switches hold enable during transmission and single configuration presses hold it for 250 ms. This mode uses the 1.5 s deadline and cannot be combined with wake retry.
+With `screen_idle_release: "true"`, the direct controller starts with enable configured as an input with a weak pull-down. Another device can still hold it high. Before a request the ESP asserts HIGH and keeps it high through neutral retries. It releases the pin after probe completion, cancellation, timeout, target completion or the 25 s preset polling window. The final outgoing frame drains first. The Save button holds enable for 250 ms. This mode uses the 1.5 s deadline and cannot be combined with wake retry.
 
 For a verified direct connection, `screen_wake_retry: "true"` enables one recovery attempt if there is no valid height after 500 ms. The ESP temporarily switches the enable pin to input with a weak pull-down for 150 ms, then restores the high output and requests height again. The line may stay high if another device drives it. Recovery extends the deadline from 1.5 s to 2.15 s after the initial request. The 200 ms wait must finish before this deadline. Target motion can begin upon fresh feedback. Travel watchdogs remain unchanged. The ESP never repeats a dispatched preset.
 

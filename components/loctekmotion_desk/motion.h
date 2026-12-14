@@ -9,15 +9,7 @@ namespace esphome::loctekmotion_desk {
 class Motion {
 public:
   static constexpr uint8_t RELEASE = 8;
-  enum class Phase {
-    IDLE,
-    WAIT_HEIGHT,
-    MOVING,
-    PRESET,
-    PROBE,
-    LOCK_WAIT,
-    LOCK_HOLD
-  };
+  enum class Phase { IDLE, WAIT_HEIGHT, MOVING, PRESET, PROBE };
   void set_screen_retry(bool enabled) { retry_enabled_ = enabled; }
   void set_direction_interval(uint32_t ms) { interval_ = ms; }
   void set_idle_release(bool enabled) { idle_release_ = enabled; }
@@ -26,19 +18,7 @@ public:
   }
   bool waiting() const {
     return phase_ == Phase::WAIT_HEIGHT || phase_ == Phase::PROBE ||
-           phase_ == Phase::LOCK_WAIT ||
            (phase_ == Phase::PRESET && !keypad_preset_);
-  }
-  bool lock_active() const {
-    return phase_ == Phase::LOCK_WAIT || phase_ == Phase::LOCK_HOLD;
-  }
-  uint8_t child_lock(uint32_t now) {
-    if (active() || polling_)
-      return 0;
-    stop();
-    phase_ = Phase::LOCK_WAIT;
-    started_ = sent_ = now;
-    return RELEASE;
   }
   uint8_t probe(uint32_t now) {
     if (active() || polling_)
@@ -176,8 +156,6 @@ public:
       return 0;
     if (now - started_ >= 30000 || (manual_ && now - last_key_ >= 500))
       return stop();
-    if (phase_ == Phase::LOCK_HOLD)
-      return now - started_ >= 6000 ? stop() : 0;
     if (phase_ == Phase::MOVING)
       return now - sample_ >= 1000 || now - progress_ >= 2000 ? stop() : 0;
     return now - started_ >= (retried_ ? 2150u : 1500u) ? stop() : 0;
@@ -202,16 +180,6 @@ public:
         sent_ = now;
         return RELEASE;
       }
-    }
-    if (phase_ == Phase::LOCK_WAIT && confirmed_ &&
-        now - confirmed_at_ >= 200 && now - sample_ < 1000) {
-      phase_ = Phase::LOCK_HOLD;
-      started_ = sent_ = now;
-      return 6; // M
-    }
-    if (phase_ == Phase::LOCK_HOLD && now - sent_ >= 108) {
-      sent_ = now;
-      return 6;
     }
     // Height can arrive before the controller accepts a memory command.
     const bool ready = !idle_release_ || now - enabled_at_ >= 1250;

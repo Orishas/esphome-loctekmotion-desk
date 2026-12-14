@@ -28,32 +28,18 @@ public:
   void setup() override;
   void loop() override;
   void on_shutdown() override {
-    config_mask_ = 0;
+    save_active_ = false;
     stop();
-  }
-  void set_config_active(uint8_t mask, bool active) {
-    if (!idle_release_)
-      return;
-    if (active)
-      config_mask_ |= mask;
-    else
-      config_mask_ &= ~mask;
-    send_(0);
   }
   void config_press() {
     if (!idle_release_)
       return;
-    set_config_active(4, true);
-    set_timeout("config_press", 250, [this]() { set_config_active(4, false); });
-  }
-  bool lock_active() const { return motion_.lock_active(); }
-  void child_lock() {
-    if (!config_mask_)
-      begin_request_(motion_.child_lock(millis()));
-  }
-  void cancel_child_lock() {
-    if (lock_active())
-      stop();
+    save_active_ = true;
+    send_(0);
+    set_timeout("config_press", 250, [this]() {
+      save_active_ = false;
+      send_(0);
+    });
   }
   void stop() { send_(motion_.stop()); }
   void preset(uint8_t code) { begin_request_(motion_.preset(code, millis())); }
@@ -71,7 +57,7 @@ protected:
   void control(float target) override;
   void send_(uint8_t code);
   void set_released_(bool release);
-  uint8_t config_mask_{0};
+  bool save_active_{false};
   Motion motion_;
   InternalGPIOPin *screen_{nullptr};
   bool released_{false}, idle_release_{false};

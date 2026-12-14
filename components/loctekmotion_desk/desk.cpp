@@ -33,7 +33,7 @@ void Desk::set_released_(bool release) {
 }
 
 void Desk::send_(uint8_t code) {
-  const bool release = motion_.screen_released() && config_mask_ == 0;
+  const bool release = motion_.screen_released() && !save_active_;
   if (!release)
     set_released_(false);
   if (!code || code > 9) {
