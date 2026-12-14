@@ -11,10 +11,32 @@ The following values describe the supplied ESP32 examples. They identify ESP pin
 | Board | `esp32dev` | ESP32 with ESP-IDF |
 | `tx_pin` | GPIO17 | Commands to control box |
 | `rx_pin` | GPIO16 | Height frames from control box |
-| `screen_pin` | GPIO23 | Screen enable, held high |
+| `screen_pin` | GPIO23 | Screen enable, normally held high |
+| `screen_idle_release` | `"false"` | Direct only. Release enable between requests, mutually exclusive with wake retry |
+| `screen_wake_retry` | `"false"` | Optional screen enable recovery for direct connections |
+| `direction_interval_ms` | `"108"` | Target direction frame spacing in ms (80–150, direct package) |
 | `rx_pin_keypad` | GPIO3 | Receive keypad frames in pass-through mode only |
 
 Both serial links use 9600 baud, 8 data bits, no parity and one stop bit. The pass-through example disables serial logging because GPIO3 is shared with UART0. Check for conflicts with the USB serial adapter on your board.
+
+## CB38M2J field test
+
+On one CB38M2J with an ESP32 on an HS port, the following Device Builder substitutions enabled native preset recall. The original handset stayed connected. Verify the wiring and stored positions on your own desk before use.
+
+```yaml
+substitutions:
+  desk_variant: direct
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+  screen_pin: GPIO23
+  screen_idle_release: "true"
+  screen_wake_retry: "false"
+  direction_interval_ms: "108"
+```
+
+With the display off, a single **Stand** command moved the desk from 74 to 114 cm. A single **Sit** command returned it to 73.5 cm. The ESP sent each preset about 1.29 s after asserting enable. Both moves sounded normal to the operator. These heights were stored in the desk. Do not copy them as travel limits. The 108 ms direction interval only affects target moves.
+
+An earlier target-height test on this setup produced unusual motor noise. The cause remains unresolved. The successful tests covered native presets only.
 
 ## Prepare ESPHome
 

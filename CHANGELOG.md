@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.2 (unreleased)
+
+- Keep motion status stable between preset height reports and document [CB38M2J field results](docs/installation.md#cb38m2j-field-test).
+- Add optional direct-mode idle release to assert screen enable only during communication. In this mode, remote presets require at least 1,250 ms of enable time and fresh height feedback.
+- Wait 200 ms after the first valid height, suppress further wake retries and keep screen enable high when sending a preset.
+- Add configurable target frame spacing (default 108 ms).
+- Require a new valid height before dispatching a remote preset. A silent controller now times out without a movement command.
+- Add optional screen enable recovery for direct connections. See the [upgrade and test instructions](docs/device-builder.md#optional-wake-recovery).
+- Move screen pin management into the desk component. Preserve physical keypad timing and travel watchdogs.
+
 ## 0.3.1 (unreleased)
 
 - Retry neutral wake requests while waiting for a fresh height. Keep the existing movement deadlines and reject stale readings.

@@ -2,7 +2,7 @@
 
 Set the height of a compatible LoctekMotion or FlexiSpot desk directly in Home Assistant. The ESP runs the movement logic locally. Home Assistant exposes a height slider, measured height, motion status, four memory buttons and a stop button. There is no cover entity or percentage conversion.
 
-> **Hardware validation pending.** Both ESP32 configurations compile with ESPHome 2026.11.3 and ESP-IDF 5.5.6. The controller has been tested with simulated frames and movement. Operation on a physical desk has not been verified. Keep the original controls accessible and supervise initial tests.
+> **Hardware validation.** One [CB38M2J direct installation](docs/installation.md#cb38m2j-field-test) completed both native preset moves. Other control boxes, pass-through operation and target-height accuracy still need hardware verification. Keep the original controls accessible and supervise initial tests.
 
 ## Home Assistant updates
 

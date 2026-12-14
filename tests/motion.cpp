@@ -106,6 +106,8 @@ int main() {
   assert(desk.tick(2200) == 0);
   assert(desk.tick(2505) == Motion::RELEASE);
   assert(desk.tick(3010) == Motion::RELEASE);
+  assert(desk.tick(3049) == 0);
+  desk.observe(80, 3050);
   assert(desk.tick(3249) == 0);
   assert(desk.tick(3250) == 5);
   assert(desk.tick(3251) == 0);
@@ -115,6 +117,7 @@ int main() {
   assert(desk.tick(28250) == 0);
 
   desk.preset(9, 30000);
+  desk.observe(80, 31050);
   assert(desk.tick(31250) == 9);
   desk.request(95, 32000);
   desk.observe(80, 32020);
@@ -138,6 +141,7 @@ int main() {
   assert(desk.tick(3500) == Motion::RELEASE); // Stale command
   assert(desk.tick(3600) == 0);
   desk.preset(5, 4000);
+  desk.observe(80, 5050);
   assert(desk.tick(5250) == 5);
   desk.stop();
   assert(desk.tick(6250) == 0);
@@ -145,4 +149,234 @@ int main() {
   desk.stop();
   desk.observe(80, 2350);
   assert(desk.tick(2350) == 0);
+
+  // Remote presets require a fresh in-range height, even with cached data.
+  desk.preset(5, 8000);
+  assert(desk.tick(9250) != 5);
+  assert(desk.tick(9500) == Motion::RELEASE);
+  assert(!desk.active());
+  desk.observe(85, 9550);
+  assert(desk.tick(9600) == 0);
+
+  // UART-only wake keeps enable asserted through probes, presets and expiry.
+  Motion uart_only;
+  uart_only.limits(70, 125);
+  assert(uart_only.probe(0) == Motion::RELEASE);
+  for (uint32_t t = 1; t <= 1500; ++t) {
+    assert(uart_only.tick(t) == (t % 500 == 0 ? Motion::RELEASE : 0));
+    assert(!uart_only.screen_released());
+  }
+  assert(!uart_only.active());
+
+  // Replay the old height timestamp as a hypothetical independent reply.
+  // The actual trace sent the preset at 1228 ms, before height at 1274 ms.
+  assert(uart_only.preset(5, 2000) == Motion::RELEASE);
+  for (uint32_t t = 1; t <= 2000; ++t) {
+    if (t == 1274)
+      uart_only.observe(73.5f, 2000 + t);
+    const auto expected = t == 500 || t == 1000 ? Motion::RELEASE
+                          : t == 1474           ? 5
+                                                : 0;
+    assert(uart_only.tick(2000 + t) == expected);
+    assert(!uart_only.screen_released());
+  }
+  // With only a cached height, no memory command may be sent.
+  assert(uart_only.preset(5, 5000) == Motion::RELEASE);
+  for (uint32_t t = 1; t <= 1500; ++t) {
+    assert(uart_only.tick(5000 + t) == (t % 500 == 0 ? Motion::RELEASE : 0));
+    assert(!uart_only.screen_released());
+  }
+  assert(!uart_only.active());
+
+  // Idle release is opt-in. Assert enable on demand, keep it through
+  // neutral retries and final preset polling, release on all exit paths.
+  Motion idle;
+  idle.limits(70, 125);
+  idle.set_idle_release(true);
+  assert(idle.screen_released());
+  assert(idle.probe(0) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(500) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.observe(74, 590) == 0 && idle.screen_released());
+  assert(idle.preset(5, 1000) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(1500) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(2000) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(2500) == Motion::RELEASE && idle.screen_released());
+  idle.observe(74, 2510);
+  assert(idle.tick(2710) == 0 && idle.screen_released());
+
+  // The desk reported 74 cm at 608 ms but ignored a preset at 791 ms.
+  idle.preset(5, 3000);
+  assert(idle.tick(3500) == Motion::RELEASE && !idle.screen_released());
+  idle.observe(74, 3608);
+  for (uint32_t t = 3608; t < 4250; ++t)
+    assert(idle.tick(t) == 0 && !idle.screen_released());
+  assert(idle.tick(4250) == 5 && !idle.screen_released());
+  assert(idle.tick(4251) == 0);
+  assert(idle.probe(4260) == 0 && !idle.screen_released());
+  assert(idle.tick(5250) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(29249) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(29250) == 0 && idle.screen_released());
+
+  // A stale sample cannot authorize dispatch. Late feedback still needs
+  // 200 ms to settle and must fit inside the original request deadline.
+  idle.preset(9, 0);
+  idle.observe(114, 250);
+  assert(idle.tick(1250) == 0);
+  assert(idle.tick(1500) == Motion::RELEASE && idle.screen_released());
+  idle.preset(9, 0);
+  idle.observe(114, 1274);
+  assert(idle.tick(1473) == 0);
+  assert(idle.tick(1474) == 9);
+  idle.preset(5, 0);
+  idle.observe(74, 1300);
+  assert(idle.tick(1500) == Motion::RELEASE && idle.screen_released());
+
+  // Count from actual assertion across rollover. A replacement when
+  // already enabled must still wait from its own request.
+  idle.preset(5, UINT32_MAX - 509);
+  idle.screen_enabled(UINT32_MAX - 499);
+  idle.observe(74, 108);
+  assert(idle.tick(749) == 0);
+  assert(idle.tick(750) == 5);
+  idle.preset(9, 800);
+  idle.observe(114, 1400);
+  assert(idle.tick(2049) == 0);
+  assert(idle.tick(2050) == 9);
+  idle.stop();
+
+  idle.preset(9, 30000);
+  idle.observe(114, 30590);
+  assert(idle.stop() == Motion::RELEASE && idle.screen_released());
+  assert(idle.tick(31250) == 0);
+  idle.request(90, 31000);
+  idle.observe(74, 31590);
+  assert(idle.tick(31590) == 1 && !idle.screen_released());
+  assert(idle.observe(90, 32000) == Motion::RELEASE && idle.screen_released());
+  idle.request(90, 33000);
+  assert(idle.observe(130, 33100) == Motion::RELEASE && idle.screen_released());
+  idle.probe(UINT32_MAX - 499);
+  assert(idle.tick(0) == Motion::RELEASE && !idle.screen_released());
+  assert(idle.tick(1000) == Motion::RELEASE && idle.screen_released());
+
+  // A 1.207 s gap between reports occurred during normal preset travel.
+  for (bool up : {true, false}) {
+    Motion preset;
+    preset.limits(70, 125);
+    preset.set_idle_release(true);
+    preset.preset(up ? 5 : 9, 0);
+    preset.observe(90, 600);
+    assert(preset.tick(1250) == (up ? 5 : 9));
+    preset.observe(90, 1450);
+    preset.observe(up ? 93 : 87, 2450);
+    assert(preset.status(3656) == (up ? "up"sv : "down"sv));
+    preset.observe(up ? 96 : 84, 3657);
+    assert(preset.status(5156) == (up ? "up"sv : "down"sv));
+    assert(preset.status(5157) == "idle"sv);
+  }
+
+  desk.set_screen_retry(true);
+  desk.preset(5, 0);
+  assert(desk.status(0) == "waiting"sv);
+  assert(desk.tick(499) == 0 && !desk.screen_released());
+  assert(desk.tick(500) == 0 && desk.screen_released());
+  desk.observe(85, 600); // No confirmation while the pin is released.
+  assert(desk.tick(649) == 0 && desk.screen_released());
+  assert(desk.tick(650) == Motion::RELEASE && !desk.screen_released());
+  assert(desk.tick(1150) == Motion::RELEASE);
+  assert(desk.tick(1650) == Motion::RELEASE);
+  assert(desk.tick(1900) == 0);
+  desk.observe(85, 1901);
+  assert(desk.tick(2100) == 0);
+  assert(desk.tick(2101) == 5);
+  assert(desk.tick(2102) == 0);
+  desk.stop();
+
+  // No response, late response, stale response, out of range.
+  desk.preset(9, 0);
+  desk.tick(500);
+  desk.tick(650);
+  assert(desk.tick(2150) == Motion::RELEASE && !desk.active());
+  desk.observe(85, 2151);
+  assert(desk.tick(2152) == 0);
+  desk.preset(9, 0);
+  desk.observe(85, 50);
+  assert(desk.tick(1050) == 0 && !desk.screen_released());
+  assert(desk.tick(1250) != 9);
+  assert(desk.observe(126, 1300) == Motion::RELEASE && !desk.active());
+
+  // Stop and replacement restore the output without replaying the old request.
+  desk.preset(3, 0);
+  desk.tick(500);
+  assert(desk.stop() == Motion::RELEASE && !desk.screen_released());
+  desk.observe(80, 1200);
+  assert(desk.tick(1900) == 0);
+  desk.preset(4, 0);
+  desk.tick(500);
+  desk.request(95, 550);
+  assert(!desk.screen_released());
+  desk.tick(1050);
+  assert(desk.screen_released());
+  desk.tick(1200);
+  desk.observe(80, 2300);
+  assert(desk.tick(2300) == 1);
+  assert(desk.tick(3300) == Motion::RELEASE);
+
+  // The diagnostic probe can never dispatch movement, including across wrap.
+  assert(desk.probe(UINT32_MAX - 200) == Motion::RELEASE);
+  desk.tick(299);
+  assert(desk.screen_released());
+  assert(desk.tick(449) == Motion::RELEASE);
+  assert(desk.observe(80, 500) == 0 && !desk.active());
+  assert(desk.tick(1699) == 0);
+
+  // Cold and warm response times from the display probe, in milliseconds.
+  assert(desk.preset(5, 0) == Motion::RELEASE);
+  assert(desk.tick(505) == 0 && desk.screen_released());
+  assert(desk.tick(672) == Motion::RELEASE && !desk.screen_released());
+  assert(desk.tick(1217) == Motion::RELEASE);
+  desk.observe(74, 1261);
+  assert(desk.tick(1460) == 0);
+  assert(desk.tick(1461) == 5 && !desk.screen_released());
+  assert(desk.tick(1462) == 0);
+  desk.stop();
+
+  desk.preset(9, 0);
+  desk.observe(114, 57);
+  assert(desk.tick(256) == 0);
+  assert(desk.tick(257) == 9 && !desk.screen_released());
+  desk.observe(114, 276);
+  assert(desk.tick(477) == 0);
+  desk.stop();
+
+  // No neutral retry at 500 ms. New samples do not restart the delay.
+  desk.preset(9, 0);
+  desk.observe(114, 450);
+  assert(desk.tick(500) == 0 && !desk.screen_released());
+  desk.observe(114, 640);
+  assert(desk.tick(650) == 9 && !desk.screen_released());
+  desk.preset(5, 0);
+  desk.observe(74, 57);
+  desk.stop();
+  assert(desk.tick(257) == 0);
+  desk.preset(5, 0);
+  desk.observe(74, 57);
+  desk.preset(9, 100);
+  assert(desk.tick(257) == 0);
+  assert(desk.tick(1600) == Motion::RELEASE);
+  desk.preset(5, 0);
+  desk.tick(500);
+  desk.tick(650);
+  desk.observe(74, 1950);
+  assert(desk.tick(2150) == Motion::RELEASE && !desk.active());
+  desk.preset(5, UINT32_MAX - 150);
+  desk.observe(74, UINT32_MAX - 99);
+  assert(desk.tick(99) == 0);
+  assert(desk.tick(100) == 5 && !desk.screen_released());
+  desk.stop();
+
+  desk.set_direction_interval(90);
+  desk.request(95, 0);
+  desk.observe(80, 10);
+  assert(desk.tick(10) == 1 && desk.tick(99) == 0 && desk.tick(100) == 1);
+  assert(desk.tick(1010) == Motion::RELEASE);
 }
